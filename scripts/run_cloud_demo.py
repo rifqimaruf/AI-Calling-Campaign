@@ -12,8 +12,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import URL
 
-from app.core.database import ROOT, make_engine
-from app.dashboard import router
+from app.db.database import ROOT, make_engine
+from app.web.dashboard import router
 from scripts.seed_dashboard import seed
 
 
@@ -35,7 +35,7 @@ async def lifespan(application: FastAPI):
 
 # Mount only the existing read-only dashboard routes and styles.
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
+app.mount("/static", StaticFiles(directory=ROOT / "app" / "web" / "static"), name="static")
 app.include_router(router)
 
 

@@ -27,16 +27,16 @@ uv run --locked python -m scripts.run_cloud_demo
 
 ## Documentation
 
+- [User Stories](docs/USER_STORIES.md)
 - [System Architecture](docs/ARCHITECTURE.md)
+- [Data Flow & Database Design](docs/DATA_FLOW.md)
 - [End-to-End Workflow](docs/WORKFLOW.md)
 - [AI Usage and Implementation Decisions](docs/AI_USAGE.md)
 - [Voice Agent Prompts](docs/AGENT_PROMPTS.md) · [Retell Workflow JSON](docs/workflows/retell-kpr-refinancing-poc-v1.json)
-- [Engineering Review and Acceptance Criteria](docs/ENGINEERING_REVIEW.md)
 - [Testing and Validation Results](docs/TEST_RESULTS.md)
-- [Experiment Log](docs/EXPERIMENT_LOG.md) · [Voice Samples](samples/voice_recordings/README.md)
-- [Known Limitations and Future Improvements](docs/LIMITATIONS.md)
+- [Voice Samples](samples/voice_recordings/README.md)
 - [Setup and Reproduction Guide](docs/SETUP_GUIDE.md)
 
 ## Limitations
 
-Live telephone connectivity, production webhook delivery, and five simultaneous real calls remain unverified; validation uses mocked HTTP, synthetic fixtures, and one historical browser call. See [Known Limitations](docs/LIMITATIONS.md).
+Live telephone connectivity, production webhook delivery, and five simultaneous real calls remain unverified; validation uses mocked HTTP, synthetic fixtures, and one historical browser call. See [Future Considerations / Roadmap](docs/ARCHITECTURE.md#9-future-considerations--roadmap).

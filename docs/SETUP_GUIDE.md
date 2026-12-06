@@ -50,7 +50,8 @@ Copy [`.env.example`](../.env.example) to `.env` only when running optional prov
 
 | Variable(s) | Required for | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | Optional override | Defaults to `sqlite:///campaigns.sqlite3`. |
+| `DATABASE_URL` | Optional override | Defaults to `sqlite:///campaigns.sqlite3`. Accepts raw Neon `postgresql://...?sslmode=require` URLs directly. |
+| `AUTO_MIGRATE` | Cloud Run startup | Set `true` in `scripts/run_cloud_server.py` to run `alembic upgrade head` automatically on boot. |
 | `CALL_PROVIDER`, `LIVE_CALLS_ENABLED` | Safety defaults | Keep `mock` and `false` for all local simulations. |
 | `RETELL_API_KEY`, `RETELL_AGENT_ID`, `RETELL_TEST_CALL_ID` | Read-only diagnostic | Inspects existing agent + one ended call. |
 | `RETELL_WEBHOOK_API_KEY` | Webhook endpoint | Enables HMAC-SHA256 verification on `POST /webhooks/retell`. |
@@ -69,7 +70,31 @@ uv run --locked python -m scripts.run_retell_campaign --campaign-id 1 --reconcil
 uv run --locked python -m scripts.run_retell_campaign --campaign-id 1 --authorize-test-dispatch
 ```
 
-## 5. Troubleshooting
+## 5. Deploy on Google Cloud Run with Neon PostgreSQL
+
+To run the full application (Dashboard + CSV export + signed Retell webhooks) in the cloud backed by a shared PostgreSQL database:
+
+1. **Create a Neon database:** Create a project at [neon.tech](https://neon.tech) (region Singapore / closest to Jakarta), copy the **Pooled** or **Direct** `postgresql://...?sslmode=require` connection string.
+2. **Lock dependencies locally before deploying:**
+   ```powershell
+   uv lock
+   uv sync
+   ```
+3. **Deploy to Google Cloud Run:**
+   - Connect the repository (Dockerfile build) in region `asia-southeast2` (Jakarta).
+   - Override the container command to run the full server instead of the synthetic demo:
+     ```text
+     /opt/calling-demo/.venv/bin/python -m scripts.run_cloud_server
+     ```
+   - Configure environment variables / Secret Manager secrets:
+     - `DATABASE_URL` = your Neon `postgresql://...?sslmode=require` connection string
+     - `AUTO_MIGRATE` = `true` (runs Alembic migrations automatically on startup)
+     - `RETELL_WEBHOOK_API_KEY` = your Retell webhook signing key
+     - *(Keep `CALL_PROVIDER=mock` and `LIVE_CALLS_ENABLED=false` until ready for an authorized pilot.)*
+4. **Register the Retell webhook:** In Retell AI dashboard, set your agent webhook URL to `https://<your-cloud-run-url>/webhooks/retell`.
+5. **Run the worker against Neon:** Run `scripts/run_retell_campaign.py` (or a Cloud Run Job using the same image and `DATABASE_URL`) to dispatch batches or reconcile calls against the shared Neon database.
+
+## 6. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
@@ -81,4 +106,4 @@ uv run --locked python -m scripts.run_retell_campaign --campaign-id 1 --authoriz
 | Benchmark overwrites baseline | Pass `--output private/<name>.json`. |
 
 ---
-[README](../README.md) · [System Architecture](ARCHITECTURE.md) · [End-to-End Workflow](WORKFLOW.md) · [Hosted Demo Setup](DEPLOY_DEMO.md)
+[README](../README.md) · [System Architecture](ARCHITECTURE.md) · [End-to-End Workflow](WORKFLOW.md) · [Testing Results](TEST_RESULTS.md)

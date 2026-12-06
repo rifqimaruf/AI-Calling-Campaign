@@ -13,4 +13,4 @@ Qualitative browser-test artifacts from manual Retell voice-agent sessions (pers
 
 ## Scope boundary
 
-These samples illustrate conversational tone and consent-withdrawal handling during manual browser evaluation. They are **not** used by automated tests, do **not** represent live PSTN telephony, and do **not** substitute for a larger labeled dataset for semantic extraction benchmarking. See [`docs/EXPERIMENT_LOG.md`](../../docs/EXPERIMENT_LOG.md) and [`docs/LIMITATIONS.md`](../../docs/LIMITATIONS.md).
+These samples illustrate conversational tone and consent-withdrawal handling during manual browser evaluation. They are **not** used by automated tests, do **not** represent live PSTN telephony, and do **not** substitute for a larger labeled dataset for semantic extraction benchmarking.

@@ -6,11 +6,11 @@ from zoneinfo import ZoneInfoNotFoundError
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.database import make_engine, write_transaction
-from app.models import Campaign
+from app.db.database import make_engine, write_transaction
+from app.db.models import Campaign
 from app.providers.mock import MockVoiceProvider
-from app.repositories import add_contact, record_outbound_consent
-from app.worker import enqueue_contacts, run_once
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.worker import enqueue_contacts, run_once
 
 
 def main() -> int:

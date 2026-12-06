@@ -1,17 +1,6 @@
 # Voice Agent Prompts
 
-Verbatim snapshot and importable Retell workflow export ([`docs/workflows/retell-kpr-refinancing-poc-v1.json`](workflows/retell-kpr-refinancing-poc-v1.json)) for **KPR Refinancing — PoC** (Agent v1, LLM v1, `is_published: false`), retrieved on **2026-12-06**.
-
-## Agent & voice runtime configuration
-
-| Setting | Configured value | Notes |
-| --- | --- | --- |
-| **Agent / channel / language** | `KPR Refinancing — PoC` · `voice` · `id-ID` | `agent_id` intentionally blank for portable import; `is_published: false`. |
-| **LLM & analysis model** | `retell-llm` v1 · `tell-1` (`cascading` / `standard`) | Same `tell-1` model used for live response generation and post-call analysis. |
-| **Voice synthesis** | `eleven_multilingual_v2` (custom Indonesian voice) | `voice_temperature: 1`, `voice_speed: 1`, `volume: 1`, expressive/colloquial off. |
-| **Turn-taking & call controls** | `start_speaker: agent` · `begin_message_delay_ms: 800` · `interruption_sensitivity: 0.9` | `max_call_duration_ms: 3600000`, `allow_user_dtmf: true`, `voicemail_option: hangup`. |
-| **Tools** | `end_call` (`speak_after_execution: true`) | Lets Ardi close politely before hanging up on completion, decline, or opt-out. |
-| **Memory & storage** | `data_storage_setting: everything` · `contact_memory_config`: read `true`, update `false` | `pii_config.mode: post_call` (`categories: []`); note default agent timezone `America/Los_Angeles` (campaign scheduling uses `Asia/Jakarta`). |
+Verbatim prompts for Retell voice agent **KPR Refinancing — PoC** (persona *Ardi*, `id-ID`, `tell-1`, `eleven_multilingual_v2`). Full runtime configuration is exported in [`docs/workflows/retell-kpr-refinancing-poc-v1.json`](workflows/retell-kpr-refinancing-poc-v1.json).
 
 ## Universal system prompt (verbatim)
 
@@ -274,9 +263,5 @@ Fails to handle the customer's situation appropriately.
 Do not equate call success with sales conversion or customer interest.
 ```
 
-## Known prompt/schema mismatch
-
-The `conversation_consent` prompt instructs returning `"deferred"` for temporarily unavailable callers and [`campaigns/mortgage_refinancing/extraction.py`](../campaigns/mortgage_refinancing/extraction.py) accepts it, but the retrieved Retell selector currently lists only `granted`, `denied`, and `unknown`. Before publishing a live agent, align the provider selector to include `deferred` and re-test busy-caller scenarios.
-
 ---
-[AI Usage](AI_USAGE.md) · [Experiment Log](EXPERIMENT_LOG.md) · [Voice Samples](../samples/voice_recordings/README.md)
+[AI Usage](AI_USAGE.md) · [System Architecture](ARCHITECTURE.md) · [Voice Samples](../samples/voice_recordings/README.md)

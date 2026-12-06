@@ -159,6 +159,49 @@
         {% endif %}
       </div>
     </div>
+
+    <div class="card mt-3">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Call recording &amp; transcript</h2>
+          <div class="card-subtitle">Captured conversation audio and turn-by-turn dialogue</div>
+        </div>
+        {% if call.recording_url %}
+        <div class="card-actions">
+          <span class="badge {% if call.recording_url.startswith('/media/samples/') %}bg-azure-lt{% else %}bg-purple-lt{% endif %}">
+            {% if call.recording_url.startswith('/media/samples/') %}Sample voice recording{% else %}Provider recording{% endif %}
+          </span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if call.recording_url %}
+        <div class="mb-4">
+          <div class="subheader mb-2">Audio playback</div>
+          <audio controls preload="metadata" class="w-100">
+            <source src="{{ call.recording_url }}" type="audio/wav">
+            Your browser does not support HTML5 audio playback.
+          </audio>
+        </div>
+        {% endif %}
+
+        {% if call.transcript_turns %}
+        <div>
+          <div class="subheader mb-2">Transcript ({{ call.transcript_turns|length }} turns)</div>
+          <div class="d-flex flex-column gap-2">
+            {% for turn in call.transcript_turns %}
+            <div class="p-3 rounded-2 border {% if turn.speaker == 'agent' %}bg-blue-lt border-blue-lt{% else %}bg-body-tertiary{% endif %}">
+              <div class="small fw-semibold mb-1 {% if turn.speaker == 'agent' %}text-blue{% else %}text-secondary{% endif %}">{{ turn.label }}</div>
+              <div class="small">{{ turn.text }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% elif not call.recording_url %}
+        {{ empty('No recording or transcript recorded', 'Audio playback and conversation transcripts appear after a completed call provides media.') }}
+        {% endif %}
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

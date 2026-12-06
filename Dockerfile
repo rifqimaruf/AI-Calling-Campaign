@@ -12,8 +12,12 @@ COPY alembic.ini ./
 COPY app/ ./app/
 COPY campaigns/ ./campaigns/
 COPY migrations/ ./migrations/
-COPY scripts/__init__.py scripts/seed_dashboard.py scripts/run_cloud_demo.py ./scripts/
+COPY samples/voice_recordings/ ./samples/voice_recordings/
+COPY scripts/__init__.py scripts/seed_dashboard.py scripts/run_cloud_demo.py scripts/run_cloud_server.py scripts/run_retell_campaign.py ./scripts/
 
 USER 10001:10001
 EXPOSE 8080
+# Default runs the ephemeral synthetic dashboard demo.
+# For Neon PostgreSQL + live webhooks on Cloud Run, override CMD to:
+#   ["/opt/calling-demo/.venv/bin/python", "-m", "scripts.run_cloud_server"]
 CMD ["/opt/calling-demo/.venv/bin/python", "-m", "scripts.run_cloud_demo"]

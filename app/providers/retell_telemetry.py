@@ -1,6 +1,6 @@
 from math import isfinite
 
-from app.models import CallAttempt
+from app.db.models import CallAttempt
 
 
 def nonnegative(value: object) -> int | float | None:

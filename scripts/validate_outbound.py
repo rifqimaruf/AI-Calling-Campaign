@@ -17,12 +17,12 @@ from alembic.config import Config
 from sqlalchemy import URL, select
 from sqlalchemy.orm import Session
 
-from app.core.database import ROOT, make_engine, write_transaction
-from app.models import CallAttempt, Campaign, Contact
+from app.db.database import ROOT, make_engine, write_transaction
+from app.db.models import CallAttempt, Campaign, Contact
 from app.providers.retell_outbound import OutboundSettings, RetellOutboundProvider
-from app.repositories import add_contact, record_outbound_consent
-from app.webhooks import process_retell_event
-from app.worker import enqueue_contacts, run_once
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.webhooks import process_retell_event
+from app.orchestration.worker import enqueue_contacts, run_once
 
 
 AT = int(datetime(2026, 12, 6, 3, tzinfo=timezone.utc).timestamp())

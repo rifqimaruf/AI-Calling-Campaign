@@ -1,7 +1,7 @@
 from alembic import context
 
-from app.core.database import make_engine
-from app.models import Base
+from app.db.database import make_engine
+from app.db.models import Base
 
 
 engine = make_engine(context.config.attributes.get("database_url"))

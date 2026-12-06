@@ -4,10 +4,10 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import CallAttempt, Campaign
+from app.db.models import CallAttempt, Campaign
 from app.providers.mock import MockOutcome, MockVoiceProvider
-from app.repositories import add_contact, record_outbound_consent
-from app.worker import enqueue_contacts, run_once
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.worker import enqueue_contacts, run_once
 from test_persistence import migrated_database  # shared migration fixture
 
 

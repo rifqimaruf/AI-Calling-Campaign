@@ -7,12 +7,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import URL, select
 from sqlalchemy.orm import Session
 
-from app.core.database import make_engine
+from app.db.database import make_engine
 from app.main import create_app
-from app.models import CallAnalysis, CallAttempt, Campaign
+from app.db.models import CallAnalysis, CallAttempt, Campaign
 from app.providers.mock import MockOutcome, MockVoiceProvider
-from app.repositories import add_contact, record_outbound_consent
-from app.worker import enqueue_contacts, run_once
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.worker import enqueue_contacts, run_once
 from campaigns.mortgage_refinancing.extraction import callback_time_hint, summarize_analysis
 from campaigns.mortgage_refinancing.routing import decide_route
 from scripts.validate_campaign import exercise
@@ -62,8 +62,8 @@ def test_quota_survives_worker_process_restart_and_resets_at_local_midnight(migr
     campaign_id = start_campaign(engine, before_midnight)
     enqueue_contacts(engine, campaign_id, at=before_midnight)
     command = (
-        "from app.core.database import make_engine; "
-        "from app.worker import run_once; from app.providers.mock import MockVoiceProvider; "
+        "from app.db.database import make_engine; "
+        "from app.orchestration.worker import run_once; from app.providers.mock import MockVoiceProvider; "
         "import sys; print(run_once(make_engine(), int(sys.argv[1]), MockVoiceProvider(), at=int(sys.argv[2])))"
     )
 

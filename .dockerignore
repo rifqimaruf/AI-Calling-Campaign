@@ -10,10 +10,15 @@
 !campaigns/**
 !migrations/
 !migrations/**
+!samples/
+!samples/voice_recordings/
+!samples/voice_recordings/**
 !scripts/
 !scripts/__init__.py
 !scripts/seed_dashboard.py
 !scripts/run_cloud_demo.py
+!scripts/run_cloud_server.py
+!scripts/run_retell_campaign.py
 **/__pycache__/
 **/*.py[cod]
 **/.env

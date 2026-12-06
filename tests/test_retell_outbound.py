@@ -8,14 +8,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.dispatch_queue import claim_attempt, commit_send
+from app.orchestration.dispatch_queue import claim_attempt, commit_send
 from app.main import create_app
-from app.models import CallAnalysis, CallAttempt, Campaign
+from app.db.models import CallAnalysis, CallAttempt, Campaign
 from app.providers.retell_outbound import OutboundSettings, RetellOutboundProvider, RetellRecovery
-from app.reconciliation import reconcile_campaign
-from app.reporting import load_report
-from app.repositories import add_contact, record_outbound_consent
-from app.worker import enqueue_contacts, run_once
+from app.orchestration.reconciliation import reconcile_campaign
+from app.web.reporting import load_report
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.worker import enqueue_contacts, run_once
 from test_persistence import migrated_database
 from test_webhooks import KEY, post
 
@@ -120,7 +120,7 @@ def test_committed_revocation_between_claim_and_send_blocks_http(migrated_databa
     def unexpected(request):
         pytest.fail("Unconsented contact reached the provider")
 
-    monkeypatch.setattr("app.worker.commit_send", revoke_after_claim)
+    monkeypatch.setattr("app.orchestration.worker.commit_send", revoke_after_claim)
     with httpx.Client(transport=httpx.MockTransport(unexpected)) as client:
         assert run_once(engine, campaign_id, RetellOutboundProvider(config, client), at=AT) == "cancelled"
     with Session(engine) as session:

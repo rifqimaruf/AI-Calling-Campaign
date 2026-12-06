@@ -6,11 +6,11 @@ from time import time
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.database import make_engine, write_transaction
-from app.models import CallAnalysis, CallAttempt, Campaign, Contact
+from app.db.database import ROOT, make_engine, write_transaction
+from app.db.models import CallAnalysis, CallAttempt, Campaign, Contact
 from app.providers.mock import MockVoiceProvider
-from app.repositories import add_contact, record_outbound_consent
-from app.worker import enqueue_contacts, run_once
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.worker import enqueue_contacts, run_once
 from campaigns.mortgage_refinancing.extraction import callback_time_hint, summarize_analysis
 from campaigns.mortgage_refinancing.routing import decide_route
 
@@ -55,11 +55,31 @@ def seed(engine) -> None:
         {"opt_out_requested": True},
         {"opt_out_requested": "unclear"},
     ]
+    sample_opt_out_file = ROOT / "samples" / "voice_recordings" / "example1.txt"
+    sample_opt_out_transcript = (
+        sample_opt_out_file.read_text(encoding="utf-8").strip()
+        if sample_opt_out_file.is_file()
+        else None
+    )
+    sample_lead_transcript = (
+        "agent: Halo, selamat siang. Saya Ardi, asisten AI simulasi KPR. Apakah boleh minta waktunya sebentar?\n"
+        "user: Iya boleh, ada apa ya?\n"
+        "agent: Saat ini apakah Anda memiliki KPR yang masih berjalan?\n"
+        "user: Iya masih jalan, sudah sekitar 15 tahun dan bunganya sekarang terasa tinggi.\n"
+        "agent: Apakah Anda tertarik mencari tahu opsi takeover KPR agar cicilan lebih ringan?\n"
+        "user: Tertarik sih, boleh dijelaskan lebih lanjut.\n"
+        "agent: Baik, apakah Anda setuju jika konsultan KPR kami menghubungi Anda untuk detail penawarannya?\n"
+        "user: Boleh, silakan hubungi saya."
+    )
+    media_by_index = {
+        0: (sample_lead_transcript, "/media/samples/audio2.wav"),
+        2: (sample_opt_out_transcript, "/media/samples/audio1.wav"),
+    }
     with write_transaction(engine) as session:
         attempts = session.scalars(select(CallAttempt).where(
             CallAttempt.campaign_id == campaign_id, CallAttempt.state == "finished",
         ).order_by(CallAttempt.id.desc()).limit(len(variants))).all()
-        for attempt, variant in zip(attempts, variants, strict=True):
+        for index, (attempt, variant) in enumerate(zip(attempts, variants, strict=True)):
             analysis = {"custom_analysis_data": {**base, **variant}}
             report = summarize_analysis(analysis)
             route = decide_route(report["extraction"], outbound_consent=True)
@@ -67,9 +87,11 @@ def seed(engine) -> None:
                 record_outbound_consent(
                     session, attempt.contact_id, "opt_out", source="dashboard demo", recorded_at=now,
                 )
+            transcript, recording_url = media_by_index.get(index, (None, None))
             session.add(CallAnalysis(
                 attempt_id=attempt.id, route=route, report=report, received_at=now,
                 callback_time_hint=callback_time_hint(analysis) if route == "callback_review" else None,
+                transcript=transcript, recording_url=recording_url,
             ))
 
 

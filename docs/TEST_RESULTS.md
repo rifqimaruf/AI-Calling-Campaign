@@ -34,14 +34,9 @@ Machine-readable evidence: [`output/validation/final_release_benchmark.json`](..
 
 Manual Indonesian browser sessions reported a subjective voice rating of **4/5**, **7/8** initial happy-path fields, and **9/9** fields on an explicit opt-out test, alongside qualitative recordings archived in [`samples/voice_recordings/`](../samples/voice_recordings/). The authenticated Retell API check confirmed **schema conformance** (9/9 fields) on one historical ended browser call, which does **not** establish broad semantic accuracy or live PSTN reliability.
 
-## Historical benchmark progression
+## Release benchmark artifact
 
-| Phase | Purpose | Measured highlights | Artifact |
-| --- | --- | --- | --- |
-| **Phase 7** | Mock provider reliability baseline | 32 tests passed; 200 synthetic contacts (150 eligible), 100 completions, 110 attempts (10 retries), peak dispatch 1; 2.349 s. | [Report](VALIDATION_REPORT.md) · [JSON](../output/validation/campaign_simulation.json) |
-| **Phase 8** | Isolated reproduction & lock diagnosis | 33 tests passed; delayed mock proved SQLite write lock serialized dispatches; 2.278 s. | [Report](VALIDATION_REPORT.md) · [JSON](../output/validation/phase8_reproduction.json) |
-| **Phase 9** | Two-phase outbound concurrency | 56 tests passed; HTTP decoupled from DB lock; peak 5 overlapping HTTP requests & 5 ongoing calls; 6.662 s. | [Report](PHASE_9_VALIDATION.md) · [JSON](../output/validation/phase9_outbound_benchmark.json) |
-| **Current** | Tabler v1.4 dashboard + asset tests | **58 tests passed** (27.84 s); all 6 routes + vendored Tabler CSS/JS verified. | [Latest JSON](../output/validation/final_release_benchmark.json) |
+Latest verified release benchmark: [`output/validation/final_release_benchmark.json`](../output/validation/final_release_benchmark.json) (58 tests passed, 100/150 eligible synthetic contacts dispatched, 5 overlapping mock HTTP requests, 5 simulated ongoing calls, 0 duplicates, 0 real calls).
 
 ## Quick reproduction
 
@@ -52,4 +47,4 @@ uv run --locked python -m scripts.validate_outbound --output private/reproduced-
 ```
 
 ---
-[Engineering Review](ENGINEERING_REVIEW.md) · [Experiment Log](EXPERIMENT_LOG.md) · [Setup Guide](SETUP_GUIDE.md)
+[System Architecture](ARCHITECTURE.md) · [Data Flow & Diagrams](DATA_FLOW.md) · [Setup Guide](SETUP_GUIDE.md)

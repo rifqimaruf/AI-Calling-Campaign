@@ -10,7 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("contacts", sa.Column("synthetic", sa.Boolean(), nullable=False, server_default="0"))
+    op.add_column("contacts", sa.Column("synthetic", sa.Boolean(), nullable=False, server_default=sa.false()))
     op.execute("ALTER TABLE campaigns ADD COLUMN window_start_minute INTEGER NOT NULL DEFAULT 540")
     op.execute(
         "ALTER TABLE campaigns ADD COLUMN window_end_minute INTEGER NOT NULL DEFAULT 1020 "

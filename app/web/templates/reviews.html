@@ -12,11 +12,12 @@
         <div class="text-secondary mt-1">Callback requests, follow-up candidates, and results that need operator judgment.</div>
       </div>
       <div class="col-auto ms-auto">
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="badge bg-yellow-lt">{{ reviews.get('callbacks', [])|length }} callbacks</span>
           <span class="badge bg-green-lt">{{ reviews.get('leads', [])|length }} follow-up</span>
           <span class="badge bg-blue-lt">{{ reviews.get('incomplete', [])|length }} incomplete</span>
           <span class="badge bg-red-lt">{{ reviews.get('conflicts', [])|length }} conflicts</span>
+          <a href="/reviews/export.csv" class="btn btn-sm btn-outline-primary">Export CSV</a>
         </div>
       </div>
     </div>
@@ -41,7 +42,10 @@
               <h2 class="card-title">{{ heading }}</h2>
               <div class="card-subtitle">{{ note }}</div>
             </div>
-            <div class="card-actions">
+            <div class="card-actions d-flex align-items-center gap-2">
+              {% if key in ('leads', 'callbacks') and items %}
+              <a href="/reviews/export.csv?queue={{ key }}" class="btn btn-sm btn-ghost-secondary py-0 px-2">CSV</a>
+              {% endif %}
               <span class="badge bg-{{ accent }}-lt">{{ items|length }}</span>
             </div>
           </div>

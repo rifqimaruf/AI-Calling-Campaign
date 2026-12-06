@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, CheckConstraint, Float, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, Float, ForeignKey, Index, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -11,7 +11,7 @@ class Contact(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     phone_e164: Mapped[str] = mapped_column(String(16), unique=True)
-    synthetic: Mapped[bool] = mapped_column(Boolean(), server_default="0")
+    synthetic: Mapped[bool] = mapped_column(Boolean(), server_default=false())
 
 
 class Campaign(Base):
@@ -107,3 +107,5 @@ class CallAnalysis(Base):
     report: Mapped[dict] = mapped_column(JSON)
     received_at: Mapped[int]
     callback_time_hint: Mapped[str | None] = mapped_column(String(5))
+    transcript: Mapped[str | None] = mapped_column(Text())
+    recording_url: Mapped[str | None] = mapped_column(String(512))

@@ -16,12 +16,12 @@ from alembic.config import Config
 from sqlalchemy import URL, select
 from sqlalchemy.orm import Session
 
-from app.core.database import ROOT, make_engine, write_transaction
-from app.models import CallAnalysis, CallAttempt, Campaign
+from app.db.database import ROOT, make_engine, write_transaction
+from app.db.models import CallAnalysis, CallAttempt, Campaign
 from app.providers.mock import MockOutcome, MockVoiceProvider
-from app.reporting import load_report
-from app.repositories import add_contact, record_outbound_consent
-from app.worker import enqueue_contacts, run_once
+from app.web.reporting import load_report
+from app.db.repositories import add_contact, record_outbound_consent
+from app.orchestration.worker import enqueue_contacts, run_once
 
 
 START = int(datetime(2026, 12, 6, 3, tzinfo=timezone.utc).timestamp())

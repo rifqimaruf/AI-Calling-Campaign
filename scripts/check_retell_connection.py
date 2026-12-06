@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 
-from app.core.config import RetellReadSettings
+from app.config import RetellReadSettings
 from app.providers.base import ProviderReadError, VoiceProviderReader
 from app.providers.retell import RetellReader
 from campaigns.mortgage_refinancing.extraction import summarize_analysis

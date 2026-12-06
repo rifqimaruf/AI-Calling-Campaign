@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from app.core.config import RetellReadSettings
+from app.config import RetellReadSettings
 from app.providers.base import ProviderReadError
 from app.providers.retell import RetellReader
 from scripts import check_retell_connection as cli
