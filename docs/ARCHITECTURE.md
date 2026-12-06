@@ -1,0 +1,58 @@
+# Architecture
+
+## Implemented in Phases 1–2
+
+```mermaid
+flowchart LR
+    CLI["Read-only diagnostic CLI"] --> Adapter["Retell adapter"]
+    CLI --> Analysis["Mortgage extraction validation"]
+    Adapter -->|"Bearer-authenticated GET"| Retell["Retell API"]
+    CLI -->|"Optional agent configuration export"| Local["Ignored private directory"]
+    Analysis --> Report["Allowlisted console report"]
+```
+
+The CLI owns configuration and rendering. The provider adapter owns authentication, transport, and provider-specific response mapping. The shared historical call interface exposes the agent association, ended status, channel, and analysis payload. Agent and response-engine retrieval stay adapter-specific until another provider needs equivalent configuration reads.
+
+Retell documents `GET /get-agent/{agent_id}`, `GET /v2/get-call/{call_id}`, and `GET /get-retell-llm/{llm_id}`. The CLI reads `call_analysis.custom_analysis_data` only for an ended call associated with the requested agent. An ended status is a provider state and does not establish a successful conversation. Missing and malformed extraction fields are reported individually. Strict validation preserves the distinction between boolean false and an omitted value. The duration sentinel is `-1`. The callback preference is represented by presence because free text can contain sensitive information. [Get Voice Agent](https://docs.retellai.com/api-references/get-agent) · [Get Call](https://docs.retellai.com/api-references/get-call) · [Get Retell LLM](https://docs.retellai.com/api-references/get-retell-llm)
+
+The diagnostic is synchronous because it makes a small bounded number of HTTP reads. It uses a timeout and refuses redirects. HTTP errors surface only the operation and status code. The optional export uses the response engine version specified by the agent when available. Keep the snapshot private until reviewed.
+
+## Phase 3 persistence
+
+SQLite stores normalized phone numbers, campaigns, outbound consent events, and call attempts. Foreign keys are enforced on every SQLite connection created by the application. Alembic owns schema changes. A campaign records its provider, agent reference, timezone, and separate contact and attempt limits.
+
+Consent events record their source and UTC Unix seconds. An expired grant leaves the contact ineligible. A denial takes precedence when it shares a timestamp with a grant. Any recorded opt-out suppresses the contact, including after a later grant. A future resubscription flow would need an explicit policy and a dedicated change to this rule. Consent history is for permission to initiate outbound calls. Conversation consent and permission for human follow-up are separate from this lookup and will be modeled with lead routing.
+
+Call attempts have a unique sequence number per campaign and contact, plus a unique provider call ID when one is known. These constraints protect attempt identity.
+
+## Phase 4 mock execution
+
+The worker uses finite ticks via a CLI. A dedicated process can invoke these ticks periodically when background execution is needed. APScheduler can supply a trigger, but the database already owns due work, retry timing and quotas. The finite CLI keeps the first simulation reproducible and avoids a second scheduling store.
+
+Each tick opens a SQLite immediate transaction. It checks campaign pause, local calling window, the daily attempt limit and the daily unique-contact limit. Immediately before invoking the in-process mock, it checks the contact is synthetic and re-evaluates consent. The queue result, daily accounting, and any retry are committed together. Concurrent ticks serialize at the database write boundary. This gives the mock an effective dispatch concurrency of one. A live provider would need a separate claim and reconciliation protocol because network side effects cannot share a database transaction.
+
+Every simulated dispatch records its campaign-local date. A retry for the same contact on the same date uses another attempt slot and shares the contact slot. Only simulated transient failure enqueues a retry, after 60 seconds and within the configured per-contact limit. Ambiguous outcomes remain recorded without automatic retry. Calling windows currently use one same-day interval with an inclusive start and exclusive end. A campaign-local date is recorded at dispatch time. Keep the timezone stable during a campaign.
+
+The default mock finishes deterministically and does not supply conversation analysis. Tests inject transient and ambiguous outcomes. A finished mock attempt measures queue execution. It provides no evidence of conversation success or a connected telephone call.
+
+## Proposed MVP
+
+```mermaid
+flowchart TD
+    UI["Dashboard"] --> API["FastAPI"]
+    API --> Services["Campaign, contacts, consent, analytics"]
+    Worker["Campaign worker"] --> Services
+    Services --> Storage["SQLAlchemy and SQLite"]
+    Worker --> Storage
+    Worker --> Provider["Voice provider interface"]
+    Provider --> Mock["Mock adapter"]
+    Provider --> Retell["Retell adapter"]
+    Retell --> Hook["Authenticated webhook handler"]
+    Hook --> Storage
+```
+
+SQLite keeps local setup small and serializes writes, which matters for consent checks and queue claims.
+
+Before enabling dispatch, persist separate daily caps for unique eligible contacts and total attempts. Enforce calling windows, timezones, concurrency and pause state. Recheck recorded consent and suppression immediately before sending. Retain ambiguous create outcomes for reconciliation. Retry bounded transient failures only when duplicate dispatch can be prevented. Validate webhook authenticity and process events idempotently.
+
+Campaign-specific rules interpret extraction separately from transport status. Opt-out supersedes prior consent, interest, callbacks and follow-up. Human follow-up requires explicit permission. Track attempted, connected and completed calls, successful conversations, and qualified leads independently. Mortgage interactions must avoid guarantees and requests for credentials or unnecessary financial data.

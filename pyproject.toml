@@ -1,0 +1,20 @@
+[project]
+name = "ai-calling-campaign-manager"
+version = "0.1.0"
+description = "Provider-independent calling campaign manager"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.14,<2",
+    "httpx>=0.28,<0.29",
+    "pydantic>=2.11,<3",
+    "python-dotenv>=1,<2",
+    "sqlalchemy>=2.0,<3",
+    "tzdata>=2025.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
