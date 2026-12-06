@@ -1,25 +1,102 @@
-{% macro state(value) %}
-<span class="badge {% if value in ('finished','granted','active','eligible','lead_review') %}positive{% elif value in ('failed','suppressed','opted out','ineligible','consent_conflict') %}negative{% elif value in ('ambiguous','paused','review','callback_review') %}caution{% endif %}">{{ value|label }}</span>
-{% endmacro %}
-
-{% macro kpi(label, value, note) %}
-<article class="kpi"><span>{{ label }}</span><strong>{{ value }}</strong><small>{{ note }}</small></article>
-{% endmacro %}
-
-{% macro number(value, unit='', precision=1) %}
-{%- if value is none -%}<span class="muted">Not recorded</span>{%- else -%}{{ ('%.*f'|format(precision, value)).rstrip('0').rstrip('.') if precision else value }}{{ unit }}{%- endif -%}
-{% endmacro %}
-
-{% macro truth(value) %}
-{% if value is sameas true %}Yes{% elif value is sameas false %}No{% else %}<span class="muted">Not recorded</span>{% endif %}
-{% endmacro %}
-
-{% macro quota(used, limit, label) %}
-{% if used is none %}<span class="muted">Unavailable</span>{% else %}
-<div class="quota"><span><strong>{{ used }}</strong> / {{ limit }}</span><progress aria-label="{{ label }}" value="{{ [used, limit]|min }}" max="{{ limit }}"></progress></div>
+{% macro nav_icon(name) %}
+{% if name == 'overview' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg>
+{% elif name == 'campaigns' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"/><path d="M12 8h0l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"/></svg>
+{% elif name == 'contacts' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>
+{% elif name == 'history' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/></svg>
+{% elif name == 'reviews' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M9 14l2 2l4 -4"/></svg>
+{% elif name == 'quota' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 12l3 2"/><path d="M12 7v5"/></svg>
+{% elif name == 'leads' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4"/><path d="M15 19l2 2l4 -4"/></svg>
+{% elif name == 'activity' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 12h4l3 8l4 -16l3 8h4"/></svg>
+{% elif name == 'check' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/></svg>
+{% elif name == 'shield-off' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/><path d="M10 10l4 4m0 -4l-4 4"/></svg>
+{% elif name == 'search' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+{% elif name == 'arrow-left' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg>
+{% elif name == 'inbox' %}
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="icon icon-lg" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M4 13h3l3 3h4l3 -3h3"/></svg>
 {% endif %}
 {% endmacro %}
 
+{% macro state(value) %}
+{%- set v = (value or '')|lower -%}
+{%- if v in ('finished','granted','active','eligible','lead_review') -%}
+<span class="badge bg-green-lt d-inline-flex align-items-center gap-1"><span class="status-dot bg-green"></span>{{ value|label }}</span>
+{%- elif v in ('failed','suppressed','opted out','ineligible','consent_conflict','denied or conflicting') -%}
+<span class="badge bg-red-lt d-inline-flex align-items-center gap-1"><span class="status-dot bg-red"></span>{{ value|label }}</span>
+{%- elif v in ('ambiguous','paused','review','callback_review','expired') -%}
+<span class="badge bg-yellow-lt d-inline-flex align-items-center gap-1"><span class="status-dot bg-yellow"></span>{{ value|label }}</span>
+{%- elif v in ('queued','submitting','accepted','ongoing','registered') -%}
+<span class="badge bg-blue-lt d-inline-flex align-items-center gap-1"><span class="status-dot bg-blue"></span>{{ value|label }}</span>
+{%- else -%}
+<span class="badge bg-secondary-lt">{{ value|label }}</span>
+{%- endif -%}
+{% endmacro %}
+
+{% macro kpi(label, value, note, icon=none, accent='primary', progress_pct=none) %}
+<div class="col-sm-6 col-lg-3">
+  <div class="card card-sm h-100">
+    <div class="card-body d-flex flex-column">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="subheader">{{ label }}</div>
+        {% if icon %}
+        <span class="avatar avatar-xs bg-{{ accent }}-lt text-{{ accent }} rounded">{{ nav_icon(icon) }}</span>
+        {% endif %}
+      </div>
+      <div class="h1 mb-1 tabular-nums">{{ value }}</div>
+      {% if progress_pct is not none %}
+      <div class="progress progress-sm my-2">
+        <div class="progress-bar bg-{{ accent }}" style="width: {{ progress_pct }}%" role="progressbar" aria-valuenow="{{ progress_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ label }}"></div>
+      </div>
+      {% endif %}
+      <div class="text-secondary small mt-auto">{{ note }}</div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro number(value, unit='', precision=1) %}
+{%- if value is none -%}<span class="text-secondary">Not recorded</span>{%- else -%}<span class="tabular-nums">{{ ('%.*f'|format(precision, value)).rstrip('0').rstrip('.') if precision else value }}{{ unit }}</span>{%- endif -%}
+{% endmacro %}
+
+{% macro truth(value) %}
+{%- if value is sameas true -%}<span class="badge bg-green-lt">Yes</span>
+{%- elif value is sameas false -%}<span class="badge bg-secondary-lt">No</span>
+{%- else -%}<span class="text-secondary">Not recorded</span>{%- endif -%}
+{% endmacro %}
+
+{% macro quota(used, limit, label) %}
+{%- if used is none -%}
+<span class="text-secondary">Unavailable</span>
+{%- else -%}
+{%- set pct = ((used * 100 / limit)|round|int) if limit else 0 -%}
+{%- set clamped = [pct, 100]|min -%}
+<div class="quota-block">
+  <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1 small tabular-nums">
+    <span><strong class="text-body">{{ used }}</strong> <span class="text-secondary">/ {{ limit }}</span></span>
+    <span class="text-secondary">{{ clamped }}%</span>
+  </div>
+  <div class="progress progress-sm">
+    <div class="progress-bar {% if clamped >= 95 %}bg-red{% elif clamped >= 75 %}bg-yellow{% else %}bg-primary{% endif %}" style="width: {{ clamped }}%" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ [used, limit]|min }}" aria-valuemin="0" aria-valuemax="{{ limit }}"></div>
+  </div>
+</div>
+{%- endif -%}
+{% endmacro %}
+
 {% macro empty(title, detail) %}
-<div class="empty"><strong>{{ title }}</strong><p>{{ detail }}</p></div>
+<div class="empty py-5">
+  <div class="empty-icon text-secondary">{{ nav_icon('inbox') }}</div>
+  <p class="empty-title">{{ title }}</p>
+  <p class="empty-subtitle text-secondary">{{ detail }}</p>
+</div>
 {% endmacro %}

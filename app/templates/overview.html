@@ -1,65 +1,242 @@
 {% extends "base.html" %}
-{% from "components.html" import kpi, quota, empty, state, number %}
+{% from "components.html" import kpi, quota, empty, state, number, nav_icon %}
+{% block breadcrumb %}Overview{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Overview</h1><p>Monitor campaign activity, call outcomes, and operator reviews.</p></div>
-<section class="kpis" aria-label="Key campaign metrics">
-  {{ kpi('Daily contact quota', metrics.contacts ~ ' / ' ~ metrics.quota if metrics.quota else '—', metrics.unique_today ~ ' distinct contacts across campaigns today') }}
-  {{ kpi('Active campaigns', metrics.active, 'Unpaused · all campaigns') }}
-  {{ kpi('Connected calls', metrics.connected, 'Recorded provider starts') }}
-  {{ kpi('Qualified leads', metrics.leads, 'Unique contacts awaiting human review') }}
-  {{ kpi('Call attempts', metrics.attempts, 'Dispatched · all time') }}
-  {{ kpi('Completed calls', metrics.completed, metrics.simulated ~ ' simulated completions tracked separately') }}
-  {{ kpi('Pending reviews', metrics.callbacks + metrics.follow_up, metrics.callbacks ~ ' callback · ' ~ metrics.follow_up ~ ' follow-up') }}
-  {{ kpi('Opt-out outcomes', metrics.opt_outs, 'Calls with an explicit opt-out') }}
-</section>
-
-<div class="overview-grid">
-  <section class="panel">
-    <div class="panel-head"><div><h2>Call activity</h2><p>Quota-tracked attempts by campaign-local day</p></div><span class="tag">Last 7 days</span></div>
-    {% if trend|sum %}
-    {% set peak = trend|max %}
-    <div class="chart" role="list" aria-label="Dispatch attempts by day">
-      {% for count in trend %}
-      <div class="chart-day" role="listitem">
-        <span class="bar-value">{{ count }}</span>
-        <div class="bar-slot"><div class="bar" style="height: {{ (count * 100 / peak)|round|int }}%"></div></div>
-        <span class="bar-label">{{ 'Today' if loop.last else '−' ~ (7-loop.index) ~ 'd' }}</span>
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Operations</div>
+        <h1 class="page-title">Overview</h1>
+        <div class="text-secondary mt-1">Monitor campaign activity, call outcomes, and operator reviews.</div>
       </div>
-      {% endfor %}
+      <div class="col-12 col-sm-auto ms-sm-auto d-print-none">
+        <div class="btn-list">
+          <a href="/calls" class="btn btn-outline-secondary d-none d-sm-inline-flex align-items-center gap-1">
+            {{ nav_icon('history') }}
+            Call history
+          </a>
+          <a href="/reviews" class="btn btn-primary d-inline-flex align-items-center gap-1">
+            {{ nav_icon('reviews') }}
+            Review queue
+            {% if metrics.callbacks + metrics.follow_up %}
+            <span class="badge bg-white text-primary ms-1">{{ metrics.callbacks + metrics.follow_up }}</span>
+            {% endif %}
+          </a>
+        </div>
+      </div>
     </div>
-    {% else %}{{ empty('No dispatch activity yet', 'Attempts will appear here when a campaign records a dispatch.') }}{% endif %}
-  </section>
-  <section class="panel">
-    <div class="panel-head"><div><h2>Attempt outcomes</h2><p>Queue and execution states · all time</p></div></div>
-    {% if distribution %}
-    <ul class="outcomes">{% for state_name, count in distribution|dictsort %}<li><span>{{ state(state_name) }}</span><b>{{ count }}</b></li>{% endfor %}</ul>
-    {% else %}{{ empty('No attempts recorded', 'Outcome counts appear once attempts are queued.') }}{% endif %}
-  </section>
+  </div>
 </div>
 
-<div class="overview-grid">
-  <section class="panel">
-    <div class="panel-head"><div><h2>Active campaigns</h2><p>Daily contact usage in each campaign’s timezone</p></div><a href="/campaigns">View campaigns →</a></div>
-    {% for row in campaigns if row.status == 'Active' %}
-    <div class="campaign-line"><strong>{{ row.campaign.name }}</strong><span class="muted">{{ row.campaign.timezone }}</span>{{ quota(row.contacts, row.campaign.daily_contact_limit, 'Daily contacts for ' ~ row.campaign.name) }}</div>
-    {% else %}{{ empty('No active campaigns', 'Unpaused campaigns appear here with their daily quota usage.') }}{% endfor %}
-  </section>
-  <section class="panel">
-    <div class="panel-head"><div><h2>Provider call quality</h2><p>Recorded telemetry only</p></div></div>
-    <dl class="quality">
-      <div><dt>Conversation success</dt><dd>{% if metrics.scored %}{{ '%.1f'|format(metrics.successes * 100 / metrics.scored) }}% <small>({{ metrics.successes }}/{{ metrics.scored }} scored)</small>{% else %}Not recorded{% endif %}</dd></div>
-      <div><dt>Average duration</dt><dd>{{ number(metrics.duration / 1000 if metrics.duration is not none else none, ' s') }}{% if metrics.duration_count %} <small>({{ metrics.duration_count }} calls)</small>{% endif %}</dd></div>
-      <div><dt>Average end-to-end latency</dt><dd>{{ number(metrics.latency, ' ms') }}{% if metrics.latency_count %} <small>({{ metrics.latency_count }} calls)</small>{% endif %}</dd></div>
-      <div><dt>Recorded cost</dt><dd>{{ number(metrics.cost, ' provider units', 3) }}{% if metrics.cost_count %} <small>({{ metrics.cost_count }} calls)</small>{% endif %}</dd></div>
-    </dl>
-  </section>
+<div class="page-body">
+  <div class="container-xl">
+    {% set quota_pct = ([((metrics.contacts * 100 / metrics.quota)|round|int), 100]|min) if metrics.quota else none %}
+    <div class="row row-deck row-cards mb-3" aria-label="Key campaign metrics">
+      {{ kpi('Daily contact quota', metrics.contacts ~ ' / ' ~ metrics.quota if metrics.quota else '—', metrics.unique_today ~ ' distinct contacts across campaigns today', icon='quota', accent='primary', progress_pct=quota_pct) }}
+      {{ kpi('Active campaigns', metrics.active, 'Unpaused · all campaigns', icon='campaigns', accent='azure') }}
+      {{ kpi('Connected calls', metrics.connected, 'Recorded provider starts', icon='history', accent='indigo') }}
+      {{ kpi('Qualified leads', metrics.leads, 'Unique contacts awaiting human review', icon='leads', accent='green') }}
+      {{ kpi('Call attempts', metrics.attempts, 'Dispatched · all time', icon='activity', accent='blue') }}
+      {{ kpi('Completed calls', metrics.completed, metrics.simulated ~ ' simulated completions tracked separately', icon='check', accent='teal') }}
+      {{ kpi('Pending reviews', metrics.callbacks + metrics.follow_up, metrics.callbacks ~ ' callback · ' ~ metrics.follow_up ~ ' follow-up', icon='reviews', accent='yellow') }}
+      {{ kpi('Opt-out outcomes', metrics.opt_outs, 'Calls with an explicit opt-out', icon='shield-off', accent='red') }}
+    </div>
+
+    <div class="row row-deck row-cards mb-3">
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Call activity</h2>
+              <div class="card-subtitle">Quota-tracked attempts by campaign-local day</div>
+            </div>
+            <div class="card-actions">
+              <span class="badge bg-blue-lt">Last 7 days</span>
+            </div>
+          </div>
+          <div class="card-body">
+            {% if trend|sum %}
+            {% set peak = trend|max %}
+            <div class="activity-chart" role="list" aria-label="Dispatch attempts by day">
+              {% for count in trend %}
+              <div class="activity-day{% if loop.last %} is-today{% endif %}" role="listitem">
+                <span class="activity-value tabular-nums">{{ count }}</span>
+                <div class="activity-track">
+                  <div class="activity-bar" style="height: {{ (count * 100 / peak)|round|int }}%" title="{{ count }} attempts"></div>
+                </div>
+                <span class="activity-label">{{ 'Today' if loop.last else '−' ~ (7 - loop.index) ~ 'd' }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            {{ empty('No dispatch activity yet', 'Attempts will appear here when a campaign records a dispatch.') }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Attempt outcomes</h2>
+              <div class="card-subtitle">Queue and execution states · all time</div>
+            </div>
+          </div>
+          {% if distribution %}
+          {% set total_attempts = distribution.values()|sum %}
+          <div class="list-group list-group-flush">
+            {% for state_name, count in distribution|dictsort %}
+            {% set share = ((count * 100 / total_attempts)|round|int) if total_attempts else 0 %}
+            <div class="list-group-item">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span>{{ state(state_name) }}</span>
+                <span class="fw-semibold tabular-nums">{{ count }} <span class="text-secondary fw-normal small">({{ share }}%)</span></span>
+              </div>
+              <div class="progress progress-xs">
+                <div class="progress-bar {% if state_name == 'finished' %}bg-green{% elif state_name == 'failed' %}bg-red{% elif state_name == 'ambiguous' %}bg-yellow{% else %}bg-primary{% endif %}" style="width: {{ share }}%"></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="card-body">
+            {{ empty('No attempts recorded', 'Outcome counts appear once attempts are queued.') }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row row-deck row-cards mb-3">
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Active campaigns</h2>
+              <div class="card-subtitle">Daily contact usage in each campaign’s timezone</div>
+            </div>
+            <div class="card-actions">
+              <a href="/campaigns" class="btn btn-sm btn-ghost-primary">View campaigns →</a>
+            </div>
+          </div>
+          {% set active_campaigns = campaigns|selectattr('status', 'equalto', 'Active')|list %}
+          {% if active_campaigns %}
+          <div class="list-group list-group-flush">
+            {% for row in active_campaigns %}
+            <div class="list-group-item">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <div>
+                  <div class="fw-semibold">{{ row.campaign.name }}</div>
+                  <div class="text-secondary small">{{ row.campaign.campaign_type|label }} · Window {{ row.window }}</div>
+                </div>
+                <span class="badge bg-secondary-lt">{{ row.campaign.timezone }}</span>
+              </div>
+              {{ quota(row.contacts, row.campaign.daily_contact_limit, 'Daily contacts for ' ~ row.campaign.name) }}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="card-body">
+            {{ empty('No active campaigns', 'Unpaused campaigns appear here with their daily quota usage.') }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Provider call quality</h2>
+              <div class="card-subtitle">Recorded telemetry only</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="datagrid datagrid-2">
+              <div class="datagrid-item">
+                <div class="datagrid-title">Conversation success</div>
+                <div class="datagrid-content fw-semibold">
+                  {% if metrics.scored %}
+                  {{ '%.1f'|format(metrics.successes * 100 / metrics.scored) }}%
+                  <span class="text-secondary fw-normal small">({{ metrics.successes }}/{{ metrics.scored }} scored)</span>
+                  {% else %}
+                  <span class="text-secondary fw-normal">Not recorded</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Average duration</div>
+                <div class="datagrid-content fw-semibold">
+                  {{ number(metrics.duration / 1000 if metrics.duration is not none else none, ' s') }}
+                  {% if metrics.duration_count %}<span class="text-secondary fw-normal small">({{ metrics.duration_count }} calls)</span>{% endif %}
+                </div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Average end-to-end latency</div>
+                <div class="datagrid-content fw-semibold">
+                  {{ number(metrics.latency, ' ms') }}
+                  {% if metrics.latency_count %}<span class="text-secondary fw-normal small">({{ metrics.latency_count }} calls)</span>{% endif %}
+                </div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Recorded cost</div>
+                <div class="datagrid-content fw-semibold">
+                  {{ number(metrics.cost, ' provider units', 3) }}
+                  {% if metrics.cost_count %}<span class="text-secondary fw-normal small">({{ metrics.cost_count }} calls)</span>{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Recent campaign activity</h2>
+          <div class="card-subtitle">Latest attempts by creation time</div>
+        </div>
+        <div class="card-actions">
+          <a href="/calls" class="btn btn-sm btn-ghost-primary">Call history →</a>
+        </div>
+      </div>
+      {% if calls %}
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table table-hover">
+          <thead>
+            <tr>
+              <th scope="col">Call</th>
+              <th scope="col">Campaign</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Attempt state</th>
+              <th scope="col" class="text-end">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in calls[:6] %}
+            <tr>
+              <td><a href="/calls/{{ row.id }}" class="fw-semibold">#{{ row.id }}</a></td>
+              <td>
+                <div class="fw-medium">{{ row.campaign }}</div>
+                <div class="text-secondary small">{{ row.contact }}</div>
+              </td>
+              <td><span class="badge {% if row.simulated %}bg-azure-lt{% else %}bg-purple-lt{% endif %}">{{ row.mode }}</span></td>
+              <td>{{ state(row.state) }}</td>
+              <td class="text-end text-secondary text-nowrap">{{ row.timestamp }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        {{ empty('No recent activity', 'Queued attempts will appear here after a campaign is seeded.') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
 </div>
-<section class="panel">
-  <div class="panel-head"><div><h2>Recent campaign activity</h2><p>Latest attempts by creation time</p></div><a href="/calls">Call history →</a></div>
-  {% if calls %}
-  <div class="table-wrap"><table><thead><tr><th scope="col">Call</th><th scope="col">Campaign</th><th scope="col">Mode</th><th scope="col">Attempt state</th><th scope="col">Created</th></tr></thead><tbody>
-  {% for row in calls[:6] %}<tr><td><a href="/calls/{{ row.id }}">#{{ row.id }}</a></td><td>{{ row.campaign }}</td><td class="muted">{{ row.mode }}</td><td>{{ state(row.state) }}</td><td>{{ row.timestamp }}</td></tr>{% endfor %}
-  </tbody></table></div>
-  {% else %}{{ empty('No recent activity', 'Queued attempts will appear here after a campaign is seeded.') }}{% endif %}
-</section>
 {% endblock %}

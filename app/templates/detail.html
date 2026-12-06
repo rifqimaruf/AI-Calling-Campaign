@@ -1,28 +1,164 @@
 {% extends "base.html" %}
-{% from "components.html" import empty, state, number, truth %}
+{% from "components.html" import empty, state, number, truth, nav_icon %}
 {% block title %}Call #{{ call.id }}{% endblock %}
+{% block breadcrumb %}Call #{{ call.id }}{% endblock %}
 {% block content %}
-<a class="back" href="/calls">← Call history</a>
-<div class="page-head"><h1>Call #{{ call.id }}</h1><p>{{ call.campaign }} · {{ call.contact }} · {{ call.mode }}</p></div>
-<div class="overview-grid">
-<section class="panel"><div class="panel-head"><h2>Call metadata</h2></div><dl class="quality">
-<div><dt>Attempt state</dt><dd>{{ state(call.state) }}</dd></div><div><dt>Provider status</dt><dd>{{ call.provider_status|label }}</dd></div>
-<div><dt>Created</dt><dd>{{ call.timestamp }}</dd></div><div><dt>Dispatched campaign day</dt><dd>{{ call.day or 'Not recorded' }}</dd></div>
-<div><dt>Duration</dt><dd>{{ number(call.duration / 1000 if call.duration is not none else none, ' s') }}</dd></div><div><dt>Latency</dt><dd>{{ number(call.latency, ' ms') }}</dd></div>
-<div><dt>Recorded cost</dt><dd>{{ number(call.cost, ' provider units', 3) }}</dd></div><div><dt>Conversation success</dt><dd>{{ truth(call.report.get('call_successful')) }}</dd></div><div><dt>Sentiment</dt><dd>{{ call.report.get('user_sentiment') or 'Not recorded' }}</dd></div>
-</dl></section>
-<section class="panel"><div class="panel-head"><h2>Qualification result</h2></div><dl class="quality">
-<div><dt>Review route</dt><dd>{{ state(call.route) }}</dd></div><div><dt>Current outbound consent</dt><dd>{{ call.consent }}</dd></div>
-{% if call.route == 'callback_review' %}<div><dt>Preferred time</dt><dd>{{ call.hint or 'No displayable time' }}<small> · unconfirmed</small></dd></div>{% endif %}
-</dl><p class="panel-note">Review routes are derived from structured extraction and current consent. Human review is required before outreach.</p></section>
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="mb-2">
+      <a href="/calls" class="link-secondary d-inline-flex align-items-center gap-1 text-decoration-none small">
+        {{ nav_icon('arrow-left') }}
+        Call history
+      </a>
+    </div>
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">{{ call.campaign }}</div>
+        <h1 class="page-title">Call #{{ call.id }}</h1>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <span class="badge bg-blue-lt tabular-nums">{{ call.contact }}</span>
+          <span class="badge {% if call.simulated %}bg-azure-lt{% else %}bg-purple-lt{% endif %}">{{ call.mode }}</span>
+          <span class="text-secondary small">Attempt #{{ call.number }} · {{ call.timestamp }}</span>
+        </div>
+      </div>
+      <div class="col-auto ms-auto">
+        <div class="d-flex align-items-center gap-2">
+          {{ state(call.state) }}
+          {% if call.route %}{{ state(call.route) }}{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
-<section class="panel"><div class="panel-head"><h2>Structured extraction</h2></div>
-{% if call.report %}
-<dl class="quality">
-{% for field,value in call.report.get('extraction', {}).items() %}<div><dt>{{ field|label }}</dt><dd>{% if value is boolean %}{{ truth(value) }}{% elif field == 'mortgage_duration_months' and value in (none, -1) %}Unknown{% elif value is string %}{{ value|label }}{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
-{% for field in call.report.get('missing_fields', []) %}<div><dt>{{ field|label }}</dt><dd class="muted">Missing</dd></div>{% endfor %}
-{% for field in call.report.get('invalid_fields', []) %}<div><dt>{{ field|label }}</dt><dd class="muted">Invalid</dd></div>{% endfor %}
-</dl>
-{% else %}{{ empty('No extraction recorded', 'Structured results appear after a matched call analysis is received.') }}{% endif %}
-</section>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-deck row-cards mb-3">
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Call metadata</h2>
+          </div>
+          <div class="card-body">
+            <div class="datagrid">
+              <div class="datagrid-item">
+                <div class="datagrid-title">Attempt state</div>
+                <div class="datagrid-content">{{ state(call.state) }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Provider status</div>
+                <div class="datagrid-content">{{ call.provider_status|label }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Created</div>
+                <div class="datagrid-content">{{ call.timestamp }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Dispatched campaign day</div>
+                <div class="datagrid-content tabular-nums">{{ call.day or 'Not recorded' }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Duration</div>
+                <div class="datagrid-content">{{ number(call.duration / 1000 if call.duration is not none else none, ' s') }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Latency</div>
+                <div class="datagrid-content">{{ number(call.latency, ' ms') }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Recorded cost</div>
+                <div class="datagrid-content">{{ number(call.cost, ' provider units', 3) }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Conversation success</div>
+                <div class="datagrid-content">{{ truth(call.report.get('call_successful')) }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Sentiment</div>
+                <div class="datagrid-content">{{ call.report.get('user_sentiment') or 'Not recorded' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Qualification result</h2>
+          </div>
+          <div class="card-body d-flex flex-column">
+            <div class="datagrid datagrid-1 mb-3">
+              <div class="datagrid-item">
+                <div class="datagrid-title">Review route</div>
+                <div class="datagrid-content">{{ state(call.route) }}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">Current outbound consent</div>
+                <div class="datagrid-content">{{ state(call.consent) }}</div>
+              </div>
+              {% if call.route == 'callback_review' %}
+              <div class="datagrid-item">
+                <div class="datagrid-title">Preferred time</div>
+                <div class="datagrid-content">
+                  <strong class="tabular-nums">{{ call.hint or 'No displayable time' }}</strong>
+                  <span class="text-secondary small"> · unconfirmed</span>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+            <div class="alert alert-info mb-0 mt-auto">
+              <div class="small">Review routes are derived from structured extraction and current consent. Human review is required before outreach.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Structured extraction</h2>
+          <div class="card-subtitle">Validated schema fields from post-call analysis</div>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if call.report %}
+        <div class="datagrid">
+          {% for field, value in call.report.get('extraction', {}).items() %}
+          <div class="datagrid-item">
+            <div class="datagrid-title">{{ field|label }}</div>
+            <div class="datagrid-content">
+              {% if value is boolean %}
+                {{ truth(value) }}
+              {% elif field == 'mortgage_duration_months' and value in (none, -1) %}
+                <span class="text-secondary">Unknown</span>
+              {% elif value is string %}
+                {{ value|label }}
+              {% else %}
+                <span class="tabular-nums">{{ value }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+          {% for field in call.report.get('missing_fields', []) %}
+          <div class="datagrid-item">
+            <div class="datagrid-title">{{ field|label }}</div>
+            <div class="datagrid-content"><span class="badge bg-yellow-lt">Missing</span></div>
+          </div>
+          {% endfor %}
+          {% for field in call.report.get('invalid_fields', []) %}
+          <div class="datagrid-item">
+            <div class="datagrid-title">{{ field|label }}</div>
+            <div class="datagrid-content"><span class="badge bg-red-lt">Invalid</span></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        {{ empty('No extraction recorded', 'Structured results appear after a matched call analysis is received.') }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

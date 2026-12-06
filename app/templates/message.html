@@ -1,3 +1,22 @@
 {% extends "base.html" %}
+{% from "components.html" import nav_icon %}
 {% block title %}{{ title }}{% endblock %}
-{% block content %}<div class="page-head"><h1>{{ title }}</h1><p>{{ message }}</p></div><a href="/">Return to overview</a>{% endblock %}
+{% block breadcrumb %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-body">
+  <div class="container-tight py-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="empty">
+          <div class="empty-icon text-secondary">{{ nav_icon('inbox') }}</div>
+          <h1 class="empty-title">{{ title }}</h1>
+          <p class="empty-subtitle text-secondary">{{ message }}</p>
+          <div class="empty-action">
+            <a href="/" class="btn btn-primary">Return to overview</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -28,6 +28,8 @@ def test_empty_dashboard_and_missing_call(migrated_database):
             assert "synthetic-secret" not in page.text
         assert client.get("/calls/999").status_code == 404
         assert client.get("/static/dashboard.css").status_code == 200
+        assert client.get("/static/vendor/tabler/tabler.min.css").status_code == 200
+        assert client.get("/static/vendor/tabler/tabler.min.js").status_code == 200
 
 
 def test_demo_reconciles_and_filters_without_revealing_numbers(migrated_database):

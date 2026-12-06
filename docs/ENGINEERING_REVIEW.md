@@ -1,40 +1,43 @@
-# Engineering review and acceptance criteria
+# Engineering Review and Acceptance Criteria
 
 ## Assessment scope
 
-The original requirement is an automated outbound workflow that contacts 100 eligible people per day to identify active mortgages and interest in refinancing. The application implements the queue, policy checks, provider integration, post-call routing, and reporting. The 100-contact capacity target is validated against mocked HTTP. Retell API verification covered authenticated reading of existing records. A real telephone execution of the assessment volume remains unverified.
+Goal: build an automated outbound workflow capable of contacting **100 eligible people per day** to identify active Indonesian mortgages (KPR) and refinancing interest.
 
-Functional requirements cover enrollment, scheduling, dispatch, extraction, suppression, and operator review. Non-functional requirements cover duplicate prevention, recoverability, bounded concurrency, reproducibility, and protection of contact and provider data.
+- **Verified:** Queueing, consent/opt-out ledger, two-phase SQLite reservations, bounded concurrency (1–5 slots), signed webhook handling, API-based reconciliation, strict 9-field post-call validation, deterministic routing, read-only Tabler dashboard, mocked-HTTP 100-contact benchmark, and authenticated read-only Retell retrieval.
+- **Unverified:** Live PSTN outbound calls, production webhook delivery, and five simultaneous real telephone calls.
 
-## Requirement traceability and acceptance
+## Requirement traceability and acceptance matrix
 
-| Requirement | Implemented | Automated evidence | Provider or simulation status |
+| Requirement | Implementation | Automated evidence | Simulation / provider status |
 | --- | --- | --- | --- |
-| Outbound creation and durable call ID | [Retell adapter](../app/providers/retell_outbound.py), [worker](../app/worker.py) | Request, response, ID persistence, and error tests pass | Mocked HTTP validated; real telephone creation unverified |
-| 100 unique eligible contacts per day | [Queue and quota reservations](../app/dispatch_queue.py) | Concurrent claim and quota-boundary regressions pass | 100 of 150 eligible synthetic contacts dispatched, 50 deferred |
-| Five overlapping dispatches | [Worker](../app/worker.py) releases the SQLite write transaction before provider HTTP | Overlap and concurrent-worker tests pass | Five overlapping HTTP mocks measured |
-| Active and reserved capacity limit | [Provider slot accounting](../app/dispatch_queue.py) | Competing claims respect the configured cap | Five simulated ongoing calls and five occupied slots measured |
-| Duplicate prevention and ambiguous-send recovery | [Reservation identity](../app/dispatch_queue.py), [provider recovery](../app/reconciliation.py) | Lost-response, stale-claim, and restart regressions pass | Zero duplicate benchmark requests; one create request in timeout/reconciliation test |
-| Consent and opt-out protection | [Consent ledger](../app/repositories.py), [pre-send check](../app/dispatch_queue.py), [post-call suppression](../app/post_call.py) | Revocation and opt-out between claim and send cancel before HTTP | Zero ineligible benchmark dispatches |
-| Signed lifecycle events and review routing | [Webhook endpoint](../app/main.py), [state transitions](../app/webhooks.py), [mortgage rules](../campaigns/mortgage_refinancing/) | Signature, duplicate, out-of-order, and missing-event regressions pass | Synthetic delivery validated; production webhook delivery unverified |
-| Regression and reproducibility | [Tests](../tests/) and [synthetic benchmark](../scripts/validate_outbound.py) | 56 tests pass in an isolated candidate without credentials | Fresh migrations and six seeded dashboard pages verified |
-| Outbound disabled by default | [Configuration template](../.env.example), [operator CLI](../scripts/run_retell_campaign.py) | Default denial and explicit authorization tests pass | Zero real calls during validation |
-| Structured mortgage extraction and diagnostics | [Extraction schema](../campaigns/mortgage_refinancing/extraction.py), [Retell reader](../app/providers/retell.py) | Type validation, routing, and read-path tests pass | Actual agent and ended browser record retrieved, 9/9 fields schema-valid; semantic accuracy remains unverified |
+| **Outbound creation & durable call ID** | [`retell_outbound.py`](../app/providers/retell_outbound.py), [`worker.py`](../app/worker.py) | Request shape, idempotency key, metadata, response validation, and error tests pass | Mocked HTTP validated; live PSTN unverified |
+| **100 unique eligible contacts/day** | [`dispatch_queue.py`](../app/dispatch_queue.py) | Quota-boundary and concurrent-claim regressions pass | **100/150** eligible synthetic contacts dispatched; **50** deferred |
+| **5 overlapping dispatches** | [`worker.py`](../app/worker.py) runs HTTP outside SQLite write lock | Overlap and concurrent-worker tests pass | **5** overlapping mock HTTP requests measured |
+| **Active & reserved slot cap** | [`dispatch_queue.py`](../app/dispatch_queue.py) (`SLOT_STATES`) | Competing-worker slot-cap tests pass | **5** simulated ongoing calls, **5** peak slots, **20** blocked ticks |
+| **Duplicate prevention & ambiguous recovery** | [`dispatch_queue.py`](../app/dispatch_queue.py), [`reconciliation.py`](../app/reconciliation.py) | Lost-response, stale-claim, and restart tests pass | **0** duplicate requests; **1** create call across timeout + reconciliation |
+| **Consent & opt-out enforcement** | [`repositories.py`](../app/repositories.py), [`dispatch_queue.py`](../app/dispatch_queue.py), [`post_call.py`](../app/post_call.py) | Pre-send revocation cancels before HTTP; opt-out suppresses queued work & reviews | **0** ineligible benchmark dispatches |
+| **Signed lifecycle & review routing** | [`main.py`](../app/main.py), [`webhooks.py`](../app/webhooks.py), [`mortgage_refinancing/`](../campaigns/mortgage_refinancing/) | HMAC-SHA256, replay window, duplicate, out-of-order, and routing tests pass | Synthetic delivery validated; production webhook delivery unverified |
+| **Operator dashboard & static assets** | [`dashboard.py`](../app/dashboard.py), [`reporting.py`](../app/reporting.py), [`templates/`](../app/templates/), Tabler v1.4 | All 6 routes, filters, privacy masking, and local Tabler CSS/JS return HTTP 200 | Seeded synthetic demo and Cloud Run container verified |
+| **Outbound disabled by default** | [`.env.example`](../.env.example), [`run_retell_campaign.py`](../scripts/run_retell_campaign.py) | Default denial and explicit authorization tests pass | **0** real calls during validation |
+| **Regression & reproducibility** | [`tests/`](../tests/), [`validate_outbound.py`](../scripts/validate_outbound.py) | **58 tests pass** with zero Retell credentials | Fresh Alembic migrations and isolated runs verified |
+| **Retell read-only & extraction schema** | [`retell.py`](../app/providers/retell.py), [`extraction.py`](../campaigns/mortgage_refinancing/extraction.py) | Type validation, sentinel normalization, and read-path tests pass | Agent v1 + ended browser call retrieved (**9/9** schema-valid; semantic accuracy unverified) |
 
-**Acceptance status:** all nine Phase 9 acceptance criteria passed within the mocked or automated scope above. The additional diagnostic row records the separate authenticated read-only result. See [test results](TEST_RESULTS.md) for the measured run and historical evidence.
+**Status:** All 9 Phase 9 acceptance criteria plus post-release Tabler UI and asset checks pass within automated/mocked boundaries.
 
-## Trade-offs and residual risks
+## Key trade-offs and residual risks
 
-| Decision | Benefit and risk | Mitigation or boundary |
+| Decision | Trade-off | Mitigation / boundary |
 | --- | --- | --- |
-| Keep SQLite and use short write transactions | Reproducible local setup and atomic claims. Writes are serialized even when requests overlap. | Measure contention and keep external HTTP outside write transactions. |
-| Hold ambiguous sends | Prevents a second logical dispatch while the provider might have accepted the first. A slot can remain occupied indefinitely. | Reconcile by provider ID or exact dispatch metadata. Leave unresolved matches pending operator investigation. |
-| Recheck consent immediately before send authorization | Prevents dispatch when consent is withdrawn before authorization. A subsequent withdrawal cannot retract bytes already sent. | Suppress future attempts and reviews and enable the provider's internal do-not-call check. |
-| Separate provider extraction from application policy | An AI field can be schema-valid and semantically wrong. | Deterministic rules protect quotas and consent. Route callbacks and follow-up through review. |
-| Keep the dashboard local and dispatch opt-in | Reduces accidental exposure during assessment and simulation. | Bind to loopback, mask identifiers, and require authorization before any allowlisted phone pilot. |
+| **SQLite + short `BEGIN IMMEDIATE` locks** | Zero-setup atomic claims, but DB writes serialize even when HTTP overlaps. | Keep all external HTTP outside write transactions; re-evaluate PostgreSQL only under measured production write contention. |
+| **Hold `ambiguous` slots without auto-retry** | Eliminates blind double-dialing when create responses are lost, but can hold a slot until reconciled. | Run `--reconcile-only` against Retell metadata; keep unresolved matches visible in *Review Queue*. |
+| **Pre-send consent recheck** | Cancels dispatches if consent changes between claim and send; cannot retract bytes already sent over the wire. | Suppress future attempts/reviews immediately and pass `honor_internal_dnc: true` to Retell. |
+| **Deterministic routing over AI output** | Prevents probabilistic LLM errors from bypassing consent or quota rules. | Route callbacks and leads through human review; treat clock times as unconfirmed hints. |
+| **Local vendored Tabler UI & loopback bind** | Eliminates CDN dependencies and reduces exposure during evaluation; lacks operator auth. | Bind local server to `127.0.0.1`, mask contact IDs (`C-xxxx`), and require auth before non-loopback deployment. |
 
-## Release and privacy review
+## Privacy & release hygiene
 
-The release review covered the staged implementation, reachable Git history, prompt export, synthetic screenshot, and machine-readable evidence. Public-facing files use synthetic reserved-range telephone fixtures and aggregate evidence. Local credentials, provider identifiers, databases, raw exports, recordings, and test logs remain outside the submission. The configured GitHub remote returned HTTP 404 to an anonymous access check. Public evaluator access remains unconfirmed.
+Public files and benchmarks use reserved synthetic phone ranges (`+120255501xx`, `+141555501xx`), masked contact aliases (`C-0001`), and sanitized aggregate outputs. Credentials (`.env`), SQLite databases, raw Retell exports (`private/`), and test logs are excluded via `.gitignore`, `.dockerignore`, and `.gcloudignore`. Qualitative browser recordings are isolated in [`samples/voice_recordings/`](../samples/voice_recordings/).
 
-[Component architecture](ARCHITECTURE.md) · [Detailed operational limitations](LIMITATIONS.md) · [Phase 9 engineering reference](PHASE_9_ENGINEERING_REVIEW.md) · [Phase 8 engineering archive](archive/PHASE_8_ENGINEERING_REVIEW.md)
+---
+[System Architecture](ARCHITECTURE.md) · [Testing Results](TEST_RESULTS.md) · [Known Limitations](LIMITATIONS.md) · [Phase 9 Reference](PHASE_9_ENGINEERING_REVIEW.md)

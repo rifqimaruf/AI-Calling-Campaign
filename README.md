@@ -1,46 +1,46 @@
 # AI Calling Campaign Manager
 
-A consent-aware outbound campaign prototype for the **99 Group AI Aptitude Assessment**. It addresses the task of contacting up to 100 eligible people per day to identify active mortgages and interest in refinancing.
+A consent-aware outbound calling campaign prototype built for the **99 Group AI Aptitude Assessment**. It automates contacting up to **100 eligible people per day** to identify active Indonesian mortgages (KPR) and refinancing interest while strictly separating **refinancing interest**, **automated callback permission**, **human follow-up permission**, and **opt-out suppression**.
 
-Mortgage qualification needs consistent answers and a record of whom the team can contact again. The system combines an Indonesian Retell voice agent with a quota-aware worker, structured post-call analysis, and an operator dashboard. It treats refinancing interest, automated callback permission, and human follow-up permission as separate signals.
+## Core capabilities
 
-## Capabilities
-
-- Check consent and opt-outs, enforce campaign-local daily quotas, and reserve a dispatch slot before contacting the provider.
-- Run campaigns locally with simulated outcomes. A separate Retell outbound adapter requires explicit authorization and an allowlisted destination.
-- Verify signed events, reconcile uncertain sends without automatic resend, and route callback and follow-up candidates for review.
-- Inspect attempts, quota usage, and masked contacts in a read-only dashboard.
+- **Consent & quota enforcement:** Evaluates an immutable consent ledger (`opt_out` > `denied` > `granted` with optional expiry), campaign-local timezones and calling windows, daily unique-contact and attempt quotas, and a 1–5 active slot cap before any dispatch.
+- **Two-phase safe dispatch:** Splits SQLite `BEGIN IMMEDIATE` reservation and send authorization from external HTTP I/O, preventing duplicate sends and holding ambiguous outcomes for reconciliation instead of blind retries.
+- **Pluggable voice providers:** Defaults to a deterministic local mock provider; includes an explicit opt-in Retell outbound adapter (`idempotency_key`, E.164 test-number allowlist, `honor_internal_dnc`) and a read-only diagnostic client.
+- **Verified lifecycle & deterministic routing:** Validates signed Retell webhooks (HMAC-SHA256 + 5-minute replay window), shares lifecycle transitions with API-based reconciliation, validates 9 structured KPR fields with strict Pydantic models, and routes outcomes to `lead_review`, `callback_review`, `review`, `suppressed`, or `none`.
+- **Operator dashboard:** Read-only FastAPI + Jinja2 interface styled with local **Tabler v1.4** (`@tabler/core`), displaying masked contact aliases (`C-0001`), campaign quotas, telemetry, and triage queues.
 
 ```mermaid
 flowchart LR
-    C["Campaign and consent ledger"] --> W["Worker and SQLite reservations"]
+    C["Consent ledger & campaigns"] --> W["Worker & SQLite reservations"]
     W --> P["Mock or opt-in Retell adapter"]
-    P --> A["Validated post-call analysis"]
+    P --> A["Strict post-call validation & routing"]
     H["Signed Retell webhooks"] --> A
-    A --> D["Reporting and review dashboard"]
+    R["Reconciliation lookup"] --> A
+    A --> D["Read-only Tabler dashboard"]
 ```
 
-## Application preview
+## Dashboard preview
 
-![Dashboard overview seeded with synthetic contacts and mock activity](docs/images/dashboard-simulation.png)
+![Tabler operator dashboard seeded with synthetic contacts and mock activity](docs/images/dashboard-simulation.png)
 
-The screenshot uses the small synthetic dashboard seed. The outbound benchmark is a separate run.
+*Screenshot generated from the synthetic dashboard seed (`scripts/seed_dashboard.py`). The 100-contact outbound concurrency benchmark runs separately.*
 
-## Latest validation
+## Validation summary
 
-| Check | Result |
+| Area | Result |
 | --- | --- |
-| Isolated regression | **56 tests passed** without Retell credentials. All six seeded dashboard routes returned HTTP 200. |
-| Daily capacity | **100 of 150 eligible synthetic contacts** dispatched and completed; 50 deferred. |
-| Concurrency | **5 overlapping mock HTTP requests** and **5 simulated ongoing calls**, measured separately. The slot cap blocked 20 extra ticks. |
-| Safety | Zero duplicate requests, missing-consent dispatches, opt-out dispatches, or real calls. The ambiguous-timeout test issued one create request across restart and reconciliation. |
-| Retell read-only | Agent version 1 and one associated ended browser call retrieved. All nine extraction fields passed local schema validation. |
+| Automated regression | **58 tests passed** (`pytest -q`, zero Retell credentials required), including all 6 seeded dashboard routes and local Tabler static assets. |
+| Daily capacity | **100 of 150 eligible synthetic contacts** dispatched and completed; **50 deferred** cleanly at the daily quota boundary. |
+| Concurrency | **5 overlapping mock HTTP requests** and **5 simulated ongoing calls** measured independently; **20 extra ticks** blocked by the slot cap. |
+| Safety | **0** duplicate requests, **0** missing-consent dispatches, **0** opt-out dispatches, **0** real phone calls; ambiguous timeout issued **1** create request across restart and reconciliation. |
+| Retell read-only | Agent v1 and one associated ended browser call retrieved; **9/9** extraction fields passed local schema validation. |
 
-[Detailed test results](docs/TEST_RESULTS.md) · [Latest benchmark JSON](output/validation/final_release_benchmark.json)
+See [Testing and Validation Results](docs/TEST_RESULTS.md) and [latest benchmark JSON](output/validation/final_release_benchmark.json).
 
 ## Quick start
 
-Run from the repository root with Python 3.12 and uv. Choose a new SQLite filename if the example database already exists.
+Requires Python 3.12 and `uv`. Run from the repository root (no Retell credentials or real phone calls required):
 
 ```powershell
 uv sync --locked
@@ -50,26 +50,37 @@ uv run --locked python -m scripts.seed_dashboard
 uv run --locked uvicorn app.main:app --host 127.0.0.1 --no-access-log
 ```
 
-Open [the local dashboard](http://127.0.0.1:8000/). This demo runs without Retell credentials or telephone calls.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the read-only operator dashboard.
 
-## Supporting documentation
+## Repository layout
 
-| Document | What it covers |
+| Path | Contents |
 | --- | --- |
-| [System Architecture](docs/ARCHITECTURE.md) | Components, data relationships, transaction boundaries, and privacy controls. |
-| [End-to-End Workflow](docs/WORKFLOW.md) | Enrollment through dispatch, reconciliation, post-call analysis, and review. |
-| [AI Usage and Implementation Decisions](docs/AI_USAGE.md) | Retell models, prompt design, Codex assistance, and human review. |
-| [Voice Agent and Extraction Prompts](docs/AGENT_PROMPTS.md) | Exact retrieved prompt text, evaluation criteria, and selectors. |
-| [Engineering Review and Acceptance Criteria](docs/ENGINEERING_REVIEW.md) | Requirement coverage, implementation references, trade-offs, and risks. |
-| [Testing and Validation Results](docs/TEST_RESULTS.md) | Latest results, historical evidence, and reproducibility checks. |
-| [Experimentation and Development Log](docs/EXPERIMENT_LOG.md) | Browser experiments and engineering changes supported by evidence. |
-| [Known Limitations and Future Improvements](docs/LIMITATIONS.md) | Deployment gaps and prioritized follow-up work. |
-| [Setup and Reproduction Guide](docs/SETUP_GUIDE.md) | Installation, database setup, benchmarks, and optional read-only Retell verification. |
+| [`app/`](app/) | FastAPI entrypoint, SQLAlchemy models, dispatch queue, worker, webhook/reconciliation handlers, providers, reporting, Jinja2 templates, and local Tabler assets. |
+| [`campaigns/mortgage_refinancing/`](campaigns/mortgage_refinancing/) | Strict Pydantic extraction schema (`MortgageExtraction`) and deterministic business routing (`decide_route`). |
+| [`migrations/`](migrations/) | 5 Alembic schema migrations (`0001_initial` → `0005_dispatch_reservations`). |
+| [`scripts/`](scripts/) | Dashboard seeder, mock/Retell runners, outbound benchmark, read-only Retell diagnostic, Cloud Run synthetic demo, and static Pages builder. |
+| [`tests/`](tests/) | 9 pytest suites covering persistence, concurrency, reliability, webhooks, worker, Retell adapters, dashboard, and hosted demo. |
+| [`samples/voice_recordings/`](samples/voice_recordings/) | Manual Indonesian browser voice-test recordings (`audio1.wav`, `audio2.wav`) and conversation transcripts (`example1.txt`, `example2.txt`). |
+| [`docs/workflows/`](docs/workflows/) | Importable Retell AI agent workflow export ([`retell-kpr-refinancing-poc-v1.json`](docs/workflows/retell-kpr-refinancing-poc-v1.json)). |
+| [`docs/`](docs/) | Architecture, workflow, AI/prompt specifications, engineering review, validation evidence, experiment log, limitations, and setup guide. |
 
-[Assessment submission draft](docs/ASSESSMENT_SUBMISSION.md)
+## Documentation index
 
-[Hosted demo setup](docs/DEPLOY_DEMO.md) covers GitHub Pages and the synthetic-only Cloud Run dashboard.
+| Document | Scope |
+| --- | --- |
+| [System Architecture](docs/ARCHITECTURE.md) | Component boundaries, data model, two-phase transactions, security, and UI stack. |
+| [End-to-End Workflow](docs/WORKFLOW.md) | Execution modes, enrollment-to-review lifecycle, routing rules, and failure recovery. |
+| [AI Usage and Implementation Decisions](docs/AI_USAGE.md) | Retell/LLM/voice configuration, AI-assisted engineering boundaries, and deterministic policy split. |
+| [Voice Agent Prompts](docs/AGENT_PROMPTS.md) | Verbatim retrieved Retell system prompt, welcome message, 9 extraction specs, and evaluation criteria. |
+| [Engineering Review and Acceptance Criteria](docs/ENGINEERING_REVIEW.md) | Requirement traceability matrix, architectural trade-offs, residual risks, and privacy review. |
+| [Testing and Validation Results](docs/TEST_RESULTS.md) | Current 58-test suite, outbound HTTP benchmark, reliability checks, and historical runs. |
+| [Experiment Log](docs/EXPERIMENT_LOG.md) | Owner browser voice experiments, archived recordings, and Phase 1–9 engineering progression. |
+| [Known Limitations and Future Improvements](docs/LIMITATIONS.md) | Explicit current boundaries and prioritized production roadmap. |
+| [Setup and Reproduction Guide](docs/SETUP_GUIDE.md) | Installation, local dashboard, tests, benchmarks, optional Retell diagnostics, and troubleshooting. |
 
-## Current limitations
+Additional references: [Assessment Submission](docs/ASSESSMENT_SUBMISSION.md) · [Hosted Demo Setup](docs/DEPLOY_DEMO.md)
 
-Real phone connectivity, production webhook delivery, and five simultaneous real calls remain unverified. The benchmark measures simulated execution, and the checked browser call establishes schema conformance for one record. Semantic extraction accuracy still needs a broader labeled evaluation. [Known limitations](docs/LIMITATIONS.md)
+## Key limitations
+
+Live PSTN telephony, production webhook delivery, and five simultaneous real phone calls remain unverified; validation relies on deterministic fixtures, HTTPX mock transport, and one read-only historical browser call. Semantic extraction accuracy requires a broader human-labeled Indonesian dataset, and the local dashboard has no operator authentication. See [Known Limitations](docs/LIMITATIONS.md).

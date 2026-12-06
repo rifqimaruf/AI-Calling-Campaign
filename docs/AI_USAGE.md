@@ -1,16 +1,25 @@
-# AI usage and implementation decisions
+# AI Usage and Implementation Decisions
 
-## Tools and responsibilities
+## AI stack and human ownership
 
-- **Retell AI** hosts the Indonesian mortgage-qualification agent and produces structured post-call extraction. The retrieved candidate uses Tell 1 for the response engine and post-call analysis, with a custom voice configured for ElevenLabs Multilingual v2 (`eleven_multilingual_v2`). The provider snapshot identifies the current configuration. Earlier browser sessions lack enough versioned evidence to attribute each one to a particular voice model. [ElevenLabs model reference](https://elevenlabs.io/docs/overview/models)
-- **Codex** assisted with software implementation, test development, diagnosis, and documentation. The owner defined the business task, researched and configured the voice workflow, ran browser experiments, supplied observed outcomes, and reviewed the architecture, safety boundaries, and release evidence. The repository reflects an AI-assisted engineering process.
+| Component | Role & verified configuration | Responsibility boundary |
+| --- | --- | --- |
+| **Retell AI Voice Agent** | Hosts persona **Ardi** (Indonesian KPR refinancing simulation). Retrieved snapshot (agent v1, LLM v1, `is_published: false`) uses **Tell 1** for response generation and post-call analysis with a custom Indonesian voice on **ElevenLabs Multilingual v2** (`eleven_multilingual_v2`). | Conducts spoken qualification and produces structured post-call JSON. Never directly schedules callbacks, mutates consent, or triggers external outreach. |
+| **AI Coding Assistants (Codex / Antigravity)** | Assisted with modular Python implementation, Alembic migrations, test suites, Tabler dashboard UI, diagnostics, and documentation. | Generated and refined code under explicit architectural constraints and automated test verification. |
+| **Project Owner** | Defined business requirements, designed and iterated the Retell voice workflow, ran manual Indonesian browser voice tests, supplied recordings/transcripts, and reviewed safety boundaries and release evidence. | Owns domain policy, safety trade-offs, and external deployment authorization. |
 
-## Design and verification
+## Key engineering decisions
 
-1. **Scope the conversation.** State the simulated role and ask permission before qualifying the mortgage. Use Indonesian suited to a phone conversation and ask one question at a time. Financial guardrails prohibit invented offers, approval guarantees, and requests for sensitive identifiers or credentials.
-2. **Design for ambiguity.** Contrast examples of an AI callback with human follow-up. Allow qualified outcomes such as a rejection or respected opt-out to count as successful conversation handling. Treat missing or ambiguous answers explicitly.
-3. **Constrain extraction.** Use enums for categorical signals, booleans for explicit requests, and a numeric duration. Keep the provider's duration sentinel at the boundary and normalize it to unknown when persisting analysis. The current provider selector mismatch for `deferred` is documented openly.
-4. **Keep decisions deterministic.** AI extraction is probabilistic. The application checks actual outbound eligibility against its consent ledger and applies coded routing, suppression, quota, and retry rules. Callback times and human follow-up candidates are review items.
-5. **Test the implementation separately.** Unit, integration, migration, and concurrency tests cover queue safety, policy outcomes, reporting, and mocked provider HTTP behavior. The read-only diagnostic confirms schema conformance for a historical call. Manual browser experiments provide qualitative evidence, and a broader labeled set is still needed for semantic accuracy.
+1. **Strict separation between probabilistic AI and deterministic policy**
+   - LLM extraction can be schema-valid yet semantically wrong. Therefore, the application never trusts extracted fields to bypass compliance: outbound eligibility is always re-checked against the SQLite `consent_events` ledger, opt-out supersedes all routes, and both callbacks and qualified leads require operator review before further outreach.
+2. **Explicit permission taxonomy in prompts and schema**
+   - Early manual browser tests showed the model conflating human-consultant follow-up consent with automated AI callback requests. Extraction prompts were updated with Indonesian contrastive examples separating `callback_requested`, `follow_up_consent`, `refinancing_interest`, `conversation_consent`, and `opt_out_requested`.
+3. **Graceful conversation closure & decoupled success metric**
+   - `Call Successful` is evaluated independently of sales conversion: politely closing with non-KPR respondents, honoring rejections, handling busy callers without forcing qualification, and respecting opt-out all count as successful call handling.
+4. **Defensive schema boundary**
+   - `MortgageExtraction` validates every field independently with Pydantic `strict=True`, preserving `False`, `0`, and missing values distinctly. Retell's `-1` sentinel for unknown `mortgage_duration_months` is normalized to `None` at persistence. Raw free-text `callback_preferred_time` is withheld from the dashboard except for one unambiguous 24-hour `HH:MM` unconfirmed hint.
+5. **Zero-credential reproducibility & local assets**
+   - External HTTP transport (`httpx`) is injectable for deterministic `MockTransport` benchmarks, and the Tabler v1.4 dashboard UI is vendored locally (`app/static/vendor/tabler/`) so local demos, tests, and Cloud Run deployments run cleanly without external CDN or Retell credentials.
 
-[Exact prompts and selectors](AGENT_PROMPTS.md) · [Experiment history](EXPERIMENT_LOG.md) · [Validation evidence](TEST_RESULTS.md)
+---
+[Voice Agent Prompts](AGENT_PROMPTS.md) · [Experiment Log](EXPERIMENT_LOG.md) · [Engineering Review](ENGINEERING_REVIEW.md)

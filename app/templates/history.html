@@ -1,19 +1,112 @@
 {% extends "base.html" %}
 {% from "components.html" import empty, state, number, truth %}
 {% block title %}Call History{% endblock %}
+{% block breadcrumb %}Call History{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Call History</h1><p>Execution state, provider telemetry, and post-call outcomes.</p></div>
-<form class="filters" method="get" action="/calls"><label>Record mode<select name="mode"><option value="">All records</option><option value="simulation" {% if mode == 'simulation' %}selected{% endif %}>Simulation</option><option value="provider" {% if mode == 'provider' %}selected{% endif %}>Live record</option></select></label><button>Filter</button>{% if mode %}<a href="/calls">Clear</a>{% endif %}</form>
-<section class="panel">
-{% if calls %}
-<div class="table-wrap"><table class="history-table"><thead><tr>
-<th scope="col">Call</th><th scope="col">Campaign / contact</th><th scope="col">Mode</th><th scope="col">Attempt / provider</th><th scope="col">Duration</th><th scope="col">Success</th><th scope="col">Sentiment</th><th scope="col">Cost</th><th scope="col">Latency</th><th scope="col">Business outcome</th><th scope="col">Created</th>
-</tr></thead><tbody>
-{% for row in calls %}<tr>
-<td><a href="/calls/{{ row.id }}">#{{ row.id }}</a><small>Attempt {{ row.number }}</small></td><td>{{ row.campaign }}<small>{{ row.contact }}</small></td><td>{{ row.mode }}</td><td>{{ state(row.state) }}<small>{{ row.provider_status|label }}</small></td>
-<td>{{ number(row.duration / 1000 if row.duration is not none else none, ' s') }}</td><td>{{ truth(row.report.get('call_successful')) }}</td><td>{{ row.report.get('user_sentiment') or 'Not recorded' }}</td><td>{{ number(row.cost, ' units', 3) }}</td><td>{{ number(row.latency, ' ms') }}</td><td>{{ row.route|label }}</td><td>{{ row.timestamp }}</td>
-</tr>{% endfor %}
-</tbody></table></div>
-{% else %}{{ empty('No matching calls' if mode else 'No calls recorded', 'Call attempts appear here once a campaign is queued.') }}{% endif %}
-</section>
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Telemetry & Logs</div>
+        <h1 class="page-title">Call History</h1>
+        <div class="text-secondary mt-1">Execution state, provider telemetry, and post-call outcomes.</div>
+      </div>
+      <div class="col-auto ms-auto">
+        <span class="badge bg-secondary-lt">{{ calls|length }} records</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="card mb-3">
+      <div class="card-body">
+        <form class="row g-3 align-items-end" method="get" action="/calls">
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <label class="form-label" for="call-mode">Record mode</label>
+            <select id="call-mode" class="form-select" name="mode">
+              <option value="">All records</option>
+              <option value="simulation" {% if mode == 'simulation' %}selected{% endif %}>Simulation</option>
+              <option value="provider" {% if mode == 'provider' %}selected{% endif %}>Live record</option>
+            </select>
+          </div>
+          <div class="col-auto">
+            <div class="btn-list">
+              <button type="submit" class="btn btn-primary">Filter</button>
+              {% if mode %}
+              <a href="/calls" class="btn btn-outline-secondary">Clear</a>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      {% if calls %}
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table table-hover history-table">
+          <thead>
+            <tr>
+              <th scope="col">Call</th>
+              <th scope="col">Campaign / contact</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Attempt / provider</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Success</th>
+              <th scope="col">Sentiment</th>
+              <th scope="col">Cost</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Business outcome</th>
+              <th scope="col" class="text-end">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in calls %}
+            <tr>
+              <td class="text-nowrap">
+                <a href="/calls/{{ row.id }}" class="fw-semibold">#{{ row.id }}</a>
+                <div class="text-secondary small">Attempt {{ row.number }}</div>
+              </td>
+              <td>
+                <div class="fw-medium">{{ row.campaign }}</div>
+                <div class="text-secondary small tabular-nums">{{ row.contact }}</div>
+              </td>
+              <td class="text-nowrap">
+                <span class="badge {% if row.simulated %}bg-azure-lt{% else %}bg-purple-lt{% endif %}">{{ row.mode }}</span>
+              </td>
+              <td class="text-nowrap">
+                <div>{{ state(row.state) }}</div>
+                <div class="text-secondary small mt-1">{{ row.provider_status|label }}</div>
+              </td>
+              <td class="text-nowrap">{{ number(row.duration / 1000 if row.duration is not none else none, ' s') }}</td>
+              <td class="text-nowrap">{{ truth(row.report.get('call_successful')) }}</td>
+              <td class="text-nowrap">
+                {% set sentiment = row.report.get('user_sentiment') %}
+                {% if sentiment %}
+                <span class="badge {% if sentiment == 'Positive' %}bg-green-lt{% elif sentiment == 'Negative' %}bg-red-lt{% else %}bg-secondary-lt{% endif %}">{{ sentiment }}</span>
+                {% else %}
+                <span class="text-secondary">Not recorded</span>
+                {% endif %}
+              </td>
+              <td class="text-nowrap">{{ number(row.cost, ' units', 3) }}</td>
+              <td class="text-nowrap">{{ number(row.latency, ' ms') }}</td>
+              <td class="text-nowrap">
+                {% if row.route %}{{ state(row.route) }}{% else %}<span class="text-secondary">Not recorded</span>{% endif %}
+              </td>
+              <td class="text-end text-secondary text-nowrap">{{ row.timestamp }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        {{ empty('No matching calls' if mode else 'No calls recorded', 'Call attempts appear here once a campaign is queued.') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

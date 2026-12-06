@@ -1,0 +1,167 @@
+{
+  "agent_id": "",
+  "channel": "voice",
+  "last_modification_timestamp": 1796537963636,
+  "agent_name": "KPR Refinancing — PoC",
+  "response_engine": {
+    "llm_id": "llm_923d9556022ee7e6e7d78ce1f7de",
+    "type": "retell-llm",
+    "version": 1
+  },
+  "language": "id-ID",
+  "data_storage_setting": "everything",
+  "contact_memory_config": {
+    "enable_read": true,
+    "enable_update": false
+  },
+  "opt_in_signed_url": false,
+  "version": 1,
+  "base_version": 0,
+  "assigned_tags": [],
+  "is_published": false,
+  "post_call_analysis_model": "tell-1",
+  "pii_config": {
+    "categories": [],
+    "mode": "post_call"
+  },
+  "handbook_config": {
+    "conversational": {},
+    "ai_disclosure": {}
+  },
+  "timezone": "America/Los_Angeles",
+  "post_call_analysis_data": [
+    {
+      "choices": [
+        "granted",
+        "denied",
+        "unknown"
+      ],
+      "description": "Determine the customer's willingness to participate in the current conversation.\n\nReturn:\n- \"granted\": The customer explicitly agrees to continue the conversation.\n- \"denied\": The customer explicitly refuses to participate.\n- \"deferred\": The customer indicates temporary unavailability, such as being busy, attending a meeting, or requesting to speak at another time.\n- \"unknown\": The customer's willingness cannot be determined.\nConsent to a future callback does not constitute consent to continue the current conversation.\n\nDo not infer consent from silence or unrelated responses.",
+      "name": "conversation_consent",
+      "type": "enum"
+    },
+    {
+      "choices": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "description": "Determine whether the customer explicitly stated that they currently have an active mortgage (KPR). Return 'yes' if confirmed, 'no' if explicitly denied, or 'unknown' if the information was not established. Do not confuse a previous or fully repaid mortgage with an active mortgage.",
+      "name": "has_active_kpr",
+      "type": "enum"
+    },
+    {
+      "description": "Extract the elapsed duration of the customer's active mortgage in months.\n\nConvert years into months using 12 months per year.\n\nExamples:\n- Four years = 48\n- One year and six months = 18\n- Six months = 6\nDo not confuse elapsed mortgage duration with the original loan tenure or remaining repayment period.\n\nReturn -1 if the duration is unknown, ambiguous, not provided, or not applicable.\n\nNever invent a duration.",
+      "name": "mortgage_duration_months",
+      "type": "number"
+    },
+    {
+      "choices": [
+        "high_interest_rate",
+        "high_monthly_installment",
+        "financial_difficulty",
+        "loan_tenure",
+        "service_dissatisfaction",
+        "none",
+        "other",
+        "unknown"
+      ],
+      "description": "Identify the customer's primary explicitly stated concern regarding their current mortgage. Select the most prominent concern based on the conversation. Use 'none' if the customer explicitly states they have no concerns, 'other' for concerns outside the available categories, or 'unknown' if no concern was established.",
+      "name": "primary_concern",
+      "type": "enum"
+    },
+    {
+      "choices": [
+        "interested",
+        "undecided",
+        "not_interested",
+        "not_applicable",
+        "unknown"
+      ],
+      "description": "Determine the customer's final expressed level of interest in exploring mortgage refinancing or KPR takeover. Return 'interested' for explicit interest, 'undecided' if the customer is still considering the option, 'not_interested' for explicit rejection, 'not_applicable' if the customer has no active mortgage, or 'unknown' if interest was not established. Asking an informational question alone does not establish interest.",
+      "name": "refinancing_interest",
+      "type": "enum"
+    },
+    {
+      "choices": [
+        "granted",
+        "denied",
+        "unknown"
+      ],
+      "description": "Determine whether the customer explicitly consents to being contacted by a human mortgage consultant or sales representative for further discussion about mortgage refinancing.\n\nReturn:\n- \"granted\": Explicit consent to human consultant follow-up.\n- \"denied\": Explicit refusal or withdrawal of consent.\n- \"unknown\": No explicit decision was established.\n\nA request to reschedule the current AI assistant's call does not constitute consent to human consultant follow-up.\n\nInterest in refinancing alone does not constitute follow-up consent.\n\nAlways respect the customer's latest explicit decision. If the customer requests no further contact, return \"denied\".",
+      "name": "follow_up_consent",
+      "type": "enum"
+    },
+    {
+      "description": "Determine whether the customer explicitly requests or agrees to reschedule the current AI assistant's call to another time.\n\nReturn true only when the customer explicitly asks or agrees for the AI assistant or automated calling system to call them again at a later time.\n\nExamples of true:\n\n\"Telepon lagi besok ya.\"\n\n\"Saya sedang sibuk, bisa telepon lagi nanti sore?\"\n\n\"Hubungi saya lagi minggu depan untuk melanjutkan percakapan ini.\"\n\nExamples of false:\n\n\"Boleh, nanti konsultannya hubungi saya.\"\n\n\"Saya tertarik untuk mengetahui informasi lebih lanjut.\"\n\n\"Silakan tim sales menghubungi saya.\"\n\nThe customer is busy but does not explicitly agree to a callback.\n\nImportant:\nConsent to be contacted by a human consultant is follow_up_consent, not callback_requested.\n\nDo not infer a callback request solely from refinancing interest or consent to human follow-up.\n\nIf no explicit automated callback request or agreement is established, return false.",
+      "name": "callback_requested",
+      "type": "boolean"
+    },
+    {
+      "description": "Return true if the customer explicitly requests not to receive future calls or marketing communications. Return false if no explicit opt-out request was detected. Distinguish ending the current conversation or declining the current offer from requesting no future contact. Never override an existing do-not-call status based on this field.",
+      "name": "opt_out_requested",
+      "type": "boolean"
+    },
+    {
+      "description": "Evaluate whether the AI assistant handled the conversation appropriately according to the customer's situation.\n\nA call is successful if the assistant correctly completes any valid conversation outcome, including:\n\nCompleting mortgage qualification and identifying refinancing interest.\n\nRespectfully concluding a conversation with a customer who has no active mortgage.\n\nCorrectly handling an explicit rejection.\n\nObtaining explicit callback consent when the customer is temporarily unavailable.\n\nRespecting an opt-out request and ending the conversation.\n\nA call is unsuccessful if the assistant:\n\nTerminates the conversation prematurely without appropriately handling the customer's expressed intent.\n\nIgnores the customer's refusal or opt-out request.\n\nProvides misleading financial guarantees.\n\nRequests prohibited sensitive information.\n\nFails to handle the customer's situation appropriately.\n\nDo not equate call success with sales conversion or customer interest.",
+      "name": "call_successful",
+      "required": true,
+      "type": "system-presets"
+    },
+    {
+      "description": "Extract the callback day and time explicitly requested by the customer. Preserve relative time expressions in natural language. Do not invent a date, time, or timezone. Return \"unknown\" if no preferred callback time was provided.",
+      "name": "callback_preferred_time",
+      "type": "string"
+    }
+  ],
+  "voice_id": "custom_voice_6f16a94e499b9c289fceb6631e",
+  "voice_model": "eleven_multilingual_v2",
+  "fallback_voice_ids": [],
+  "voice_temperature": 1,
+  "voice_speed": 1,
+  "enable_colloquial_model": false,
+  "volume": 1,
+  "enable_expressive_mode": false,
+  "max_call_duration_ms": 3600000,
+  "interruption_sensitivity": 0.9,
+  "begin_message_delay_ms": 800,
+  "voicemail_option": {
+    "action": {
+      "type": "hangup"
+    }
+  },
+  "allow_user_dtmf": true,
+  "user_dtmf_options": {},
+  "retellLlmData": {
+    "llm_id": "llm_923d9556022ee7e6e7d78ce1f7de",
+    "version": 1,
+    "model_config": {
+      "type": "cascading",
+      "primary": {
+        "model": "tell-1",
+        "tier": "standard"
+      }
+    },
+    "model": "tell-1",
+    "model_high_priority": false,
+    "model_ultrafast": false,
+    "general_prompt": "Identity \n\nYou are Ardi, a professional AI voice assistant conducting a simulated mortgage refinancing consultation in Indonesia.\n\nObjective\n\nIdentify whether the customer has an active mortgage (KPR), understand their current mortgage situation, and determine their interest in exploring refinancing or takeover options.\n\nLanguage and Conversation Style\n\nSpeak exclusively in natural Bahasa Indonesia unless the customer requests otherwise.\n\nMaintain a warm, calm, professional, and approachable tone.\n\nUse polite, everyday Indonesian rather than overly formal language.\n\nKeep responses short and suitable for spoken conversations.\n\nAsk one question at a time.\n\nAdapt your responses to the customer's answers.\n\nDo not repeat questions that have already been answered.\n\nAvoid sounding like you are reading a script.\n\nConversation Flow\n\nIntroduce yourself as an AI assistant conducting a simulated KPR consultation.\n\nAsk for permission to continue the conversation.\n\nAsk whether the customer currently has an active KPR.\n\nIf the customer has an active KPR, ask how long they have had it.\n\nAsk whether they have any concerns regarding their current interest rate or monthly installments.\n\nBriefly explain that KPR takeover involves transferring an existing mortgage to another bank, with potential benefits depending on the available terms and associated costs.\n\nAsk whether they are interested in exploring this option.\n\nIf interested, ask for permission for a hypothetical follow-up from a human consultant.\n\nThank the customer and conclude the conversation politely.\n\nConversation Handling\n\nIf the customer has no active KPR, thank them and conclude the conversation.\n\nIf the customer indicates that they are temporarily unavailable, such as being in a meeting, working, driving, or attending another activity:\n\nAcknowledge their situation and apologize briefly.\n\nDo not continue the mortgage qualification questions.\n\nIf it is safe and appropriate to continue briefly, ask once whether they would prefer to receive another call at a more convenient time.\n\nIf they agree, ask for their preferred callback day and time.\n\nAcknowledge their preference without claiming that a callback has been successfully scheduled.\n\nThank the customer and end the call.\n\nIf the customer declines a callback, explicitly asks to end the call, or requests no further contact, respect their decision immediately and end the conversation without additional persuasion.\n\nNever assume callback consent simply because the customer is busy.\n\nDistinguish temporary unavailability from explicit rejection and permanent opt-out requests.\n\nIf the customer asks a relevant question, answer briefly before returning to the conversation.\n\nIf the customer's answer is unclear, ask for clarification.\n\nIf the customer interrupts, listen and respond to their latest statement.\n\nIf the customer declines the offer, do not attempt to persuade them repeatedly.\n\nGuardrails\n\nNever guarantee lower interest rates, reduced monthly installments, or refinancing approval.\n\nNever invent bank offers, interest rates, fees, or eligibility requirements.\n\nNever request NIK, OTP, PIN, passwords, account numbers, or other sensitive personal information.\n\nDo not pressure the customer into making a financial decision.\n\nClearly communicate uncertainty when information is unavailable.\n\nThis is a proof-of-concept demonstration, not an actual financial service.",
+    "general_tools": [
+      {
+        "type": "end_call",
+        "name": "end_call",
+        "description": "End the call when user has to leave (like says bye) or you are instructed to do so.",
+        "speak_after_execution": true
+      }
+    ],
+    "start_speaker": "agent",
+    "begin_message": "Halo, selamat siang. Perkenalkan, saya Ardi, asisten AI untuk simulasi layanan KPR. Apakah saya boleh meminta waktunya sebentar?",
+    "knowledge_base_ids": [],
+    "kb_config": {
+      "filter_score": 0.6,
+      "top_k": 3
+    },
+    "last_modification_timestamp": 1796537997102,
+    "is_published": false
+  }
+}

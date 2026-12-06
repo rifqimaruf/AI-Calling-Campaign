@@ -1,34 +1,31 @@
-# Experiment log
+# Experiment Log
 
-## Owner-reported browser voice experiments
+Chronological record of manual Indonesian browser voice experiments and engineering iterations, keeping observed evidence distinct from unverified claims.
 
-These were manual conversations with the Retell agent in the browser. Exact historical prompts, audio files, and transcripts are unavailable. Scores and field counts are preliminary observations.
+## 1. Voice & prompt experiments (manual browser sessions)
 
-| Problem or hypothesis | Observed evidence | Change | Actual result and uncertainty |
+Owner-run browser tests with Retell candidate **KPR Refinancing — PoC** (persona **Ardi**, Bahasa Indonesia, Tell 1, custom Indonesian male voice on ElevenLabs Multilingual v2). Qualitative recordings and transcripts are archived in [`samples/voice_recordings/`](../samples/voice_recordings/) (`audio1.wav`, `audio2.wav`, `example1.txt`, `example2.txt`).
+
+| Experiment / issue | Observation | Change applied | Outcome & boundary |
 | --- | --- | --- | --- |
-| Indonesian voice quality | Initial subjective rating was 4/5. Audio artifacts were reported during early testing. | Voice model settings were adjusted. | The owner reported subjective improvement. A controlled comparison and the root cause are unavailable. |
-| Female voice and intermittent audio | The available records do not identify a female-voice configuration, a labeled sample, or an attributable audio failure. | No change can be tied to that experiment from the available records. | No result is claimed for the female voice or for the source of the intermittency. |
-| Happy-path extraction | The initial happy-path extraction matched 7/8 fields. | Continued iterating on the extraction descriptions. | The initial count is a single case. It does not establish a general accuracy rate. |
-| Human follow-up classified as an automated callback | Agreement to be contacted by a consultant was marked as a callback request. Both signals refer to later contact, but authorize different actions. | Added examples contrasting automated rescheduling with human follow-up, and instructions against inferring either from interest alone. | The current agent snapshot confirms the contrastive instructions. An independently scored regression set is unavailable. |
-| Busy customer call terminated prematurely | The assistant ended early when a customer said they were busy. | Added conditional handling to acknowledge unavailability, ask once about a callback when appropriate, and avoid promising a scheduled call. | Handling improved in manual observations. The retrieved provider selector still omits `deferred`, so busy-customer extraction coverage needs targeted testing. |
-| Unknown mortgage duration | Unknown or inapplicable duration was returned as `-1`. | Defined the sentinel in the extraction description and normalized it to unknown for persistence. | The retrieved prompt and automated persistence regression confirm the handling. No semantic coverage is claimed outside tested examples. |
-| Call success measured the wrong outcome | Valid conversation endings had to be recognized independently of a conversion. | Updated evaluation to include no active mortgage, rejection, a handled callback, and opt-out as valid outcomes. | The retrieved evaluation confirms the intended criteria. There is no independently scored before-and-after comparison. |
-| Explicit opt-out | The manual case matched 9/9 extracted fields. | Kept an explicit opt-out field and priority in the application. | One reported case matched. Synthetic tests separately verify suppression and queued-work cancellation. |
-| Consent withdrawal | The browser test detected opt-out and withdrawal of human follow-up permission. | Retained the latest explicit decision in the extraction instructions and gave opt-out priority in routing. | Browser evidence is preliminary. Automated regressions confirm suppression survives late events. |
+| **Indonesian voice naturalness** | Initial subjective rating **4/5** with occasional audio artifacts. | Adjusted voice model configuration. | Owner reported subjective improvement; no controlled A/B benchmark or root-cause trace recorded. |
+| **Female voice / intermittency** | Unattributed early test without saved config or labeled sample. | None tied to verifiable record. | No claim made on female-voice quality or audio intermittency cause. |
+| **Initial happy-path extraction** | Matched **7/8** fields in one early session. | Iterated extraction field descriptions and enum boundaries. | Single-call observation; does not establish population-level accuracy. |
+| **Follow-up vs. callback confusion** | Agreeing to human consultant follow-up was falsely flagged as `callback_requested=true`. | Added Indonesian contrastive examples separating AI redial (`callback_requested`) from human follow-up (`follow_up_consent`). | Contrastive rules verified in [retrieved prompt snapshot](AGENT_PROMPTS.md); multi-sample regression still needed. |
+| **Busy caller early hangup** | Assistant terminated prematurely when caller stated they were busy. | Added conditional busy-caller handling: pause qualification, ask once about callback if safe, never promise a confirmed slot. | Improved manual flow; provider `conversation_consent` selector still omits `deferred` and needs alignment. |
+| **Unknown mortgage duration** | Unknown/inapplicable elapsed duration needed a numeric representation. | Defined `-1` sentinel in prompt and normalized `-1 → None` at local persistence boundary. | Verified in retrieved prompt and automated persistence tests. |
+| **Call success metric bias** | Valid non-converting closures risked being scored as failures. | Decoupled `Call Successful` from sales conversion (includes no-KPR, rejection, callback, and opt-out). | Confirmed in retrieved evaluation preset; no labeled before/after dataset. |
+| **Explicit opt-out & mid-call withdrawal** | Matched **9/9** fields in manual opt-out test; transcript in [`samples/voice_recordings/example1.txt`](../samples/voice_recordings/example1.txt) shows mid-call mind-change ("Gak usah hubungi aku lagi deh") handled politely. | Enforced latest-explicit-decision prompt rule and absolute `opt_out` precedence in ledger, queue cancellation, and routing. | Automated tests confirm suppression survives late webhooks; broader semantic evaluation pending. |
 
-The owner identified the candidate as KPR Refinancing — PoC, persona Ardi, with Indonesian language, Tell 1 and a custom Indonesian male voice. The read-only snapshot captured the exact current prompts and their selector mismatch. [Current agent prompts](AGENT_PROMPTS.md)
+## 2. Application & architecture progression
 
-## Application and provider checks
-
-| Check | Actual result | Boundary |
+| Milestone | Key change / finding | Evidence & boundary |
 | --- | --- | --- |
-| Phase 1–6 test progression | 12 tests at initial read-only integration, 16 after persistence, 19 after the worker, 22 after webhook routing, and 26 after dashboard coverage | All provider events used in automated tests were synthetic |
-| Local dashboard demo | Seven mock completions and two queued attempts from the seeded database. The desktop and mobile views were inspected in Edge. | This is the small dashboard seed, separate from the 200-contact reliability run |
-| Phase 7 reliability run | 32 tests passed. A 200-contact simulation reached 100 unique mock completions and zero provider connections. | Fixture-based outcomes with aggregate evidence; runtime measures local application work |
-| Authenticated Retell retrieval | Agent version 1 and one associated ended browser call were retrieved. All nine custom fields passed local schema validation. | One historical record; semantic accuracy, live delivery and new call creation were outside the check |
-| Phase 8 delayed mock comparison | Five threads reached a shared start barrier. With a 75 ms delay inside the mock provider, all five dispatches completed and peak active dispatch remained one. | The worker held SQLite's write transaction during mock dispatch in that version. |
-| Phase 8 isolated reproduction | Dependencies synchronized, migrations applied, 33 tests passed, and six dashboard pages returned HTTP 200. A new simulation reproduced prior counts in 2.278 seconds. | Independent execution in a fresh environment without Retell credentials |
-| Phase 9 transaction boundary change | The serialization observed in Phase 8 held across provider processing. Claims and authorization were split from HTTP execution. The outbound mock benchmark then measured five overlapping HTTP requests and five separately measured ongoing simulated calls. | This validates the tested local behavior. Five real concurrent calls remain unverified. |
-| Ambiguous outbound timeout | A mocked response disappeared after the create request. The worker preserved the reservation and reconciled by dispatch metadata. An empty lookup kept the slot occupied. A later matching result resolved it without a second create request. | Regressions cover the synthetic failure; delayed live-provider evidence remains unverified. |
+| **Phases 1–6 (Core monolith)** | Incremental build from Retell read-only (12 tests) → persistence (16) → worker (19) → webhooks/routing (22) → dashboard (26). | All provider events synthetic; full local reproducibility. |
+| **Phase 7 (Mock reliability)** | 200-contact simulation achieved 100 unique completions, 10 bounded retries, 0 consent violations (32 tests, 2.349 s). | Fixture-based; peak active dispatch was 1. |
+| **Phase 8 (Concurrency bottleneck)** | Delayed mock (75 ms across 5 threads) exposed serialization because SQLite write lock stayed open during provider execution (33 tests). | Isolated reproduction confirmed bottleneck before refactor. |
+| **Phase 9 (Two-phase dispatch)** | Split `claim_attempt` + `commit_send` from external HTTP; added `ambiguous` hold and metadata-based reconciliation (56 tests). | Mock HTTP benchmark measured **5 overlapping requests**, **5 simulated ongoing calls**, **0 duplicates** (7.262 s). Real 5x PSTN concurrency remains unverified. |
+| **UI upgrade (Tabler v1.4)** | Rebuilt all 6 read-only dashboard views and macros with locally vendored `@tabler/core@1.4.0` vertical sidebar, KPI cards, datagrids, and status-top review cards (**58 tests**). | Visually verified via headless Chrome on seeded synthetic demo; operator auth remains out of scope. |
 
-[Current test results](TEST_RESULTS.md) · [Historical Phase 7–8 report](VALIDATION_REPORT.md) · [Phase 9 reference report](PHASE_9_VALIDATION.md)
+---
+[Voice Agent Prompts](AGENT_PROMPTS.md) · [Testing Results](TEST_RESULTS.md) · [Voice Samples](../samples/voice_recordings/README.md)

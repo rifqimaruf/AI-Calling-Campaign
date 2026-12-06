@@ -1,0 +1,11 @@
+agent: Halo, selamat siang. Perkenalkan, saya Ardi, asisten AI untuk simulasi layanan KPR. Apakah saya boleh meminta waktunya sebentar?
+user: Boleh, boleh. 
+agent: Terima kasih. Saat ini, apakah Anda punya KPR yang masih berjalan?
+user: Ya, saya punya KPR udah berjalan dua tahun. 
+agent: Oke, sudah dua tahun ya. Ada kendala nggak dengan bunga atau cicilan bulanannya?
+user: Cicilannya itu sebenarnya kecil ya tapi lama, akhirnya ya terasa berat aja akhirakhir ini. 
+agent: Wah, saya paham. Sebenarnya ada opsi takeover KPR, jadi pindahin kreditnya ke bank lain supaya bisa dapet penawaran yang lebih ringan. Tertarik buat coba cari tahu lebih lanjut?
+user: Boleh nanti konsultasinya hubungi saya ya. 
+agent: Boleh, kalau gitu, boleh saya minta izin supaya nanti ada konsultan manusia yang hubungi Anda untuk bahas lebih detail?
+user: Eh sebentar, saya berubah pikiran nih. Gak usah hubungi aku lagi deh. Aku gak pengen gantiganti gini 
+agent: Oh, oke, nggak apa-apa. Terima kasih banyak atas waktunya ya. Selamat siang!

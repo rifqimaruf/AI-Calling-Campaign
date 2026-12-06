@@ -1,27 +1,126 @@
 {% extends "base.html" %}
-{% from "components.html" import empty, state %}
+{% from "components.html" import empty, state, nav_icon %}
 {% block title %}Contacts{% endblock %}
+{% block breadcrumb %}Contacts{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Contacts</h1><p>Review masked contact identities and current outbound consent.</p></div>
-<form class="filters" method="get" action="/contacts">
-  <label>Contact ID<input name="q" value="{{ query }}" maxlength="10" placeholder="C-0001" autocomplete="off"></label>
-  <label>Status<select name="status"><option value="">All contacts</option>
-  {% for value,label in [('eligible','Eligible'),('ineligible','Ineligible'),('opted-out','Opted out'),('callback','Pending callback')] %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select></label>
-  <button>Filter</button>{% if query or status or invalid_query %}<a href="/contacts">Clear</a>{% endif %}
-</form>
-{% if invalid_query %}<p class="notice" role="status">Search using the displayed contact ID.</p>{% endif %}
-<section class="panel">
-{% if contacts %}
-<div class="table-wrap"><table><thead><tr>
-<th scope="col">Contact</th><th scope="col">Eligibility</th><th scope="col">Outbound consent</th><th scope="col">Do not call</th><th scope="col">Latest outcome</th><th scope="col">Callback</th><th scope="col">Latest interaction</th>
-</tr></thead><tbody>
-{% for row in contacts %}
-<tr><td><strong>{{ row.label }}</strong><small>{{ 'Synthetic' if row.synthetic else 'Masked contact' }}</small></td><td>{{ state('eligible' if row.eligible else 'ineligible') }}</td><td>{{ row.consent }}</td>
-<td>{{ 'Yes' if row.suppressed else 'No recorded opt-out' }}</td>
-<td>{% if row.latest %}<a href="/calls/{{ row.latest.id }}">{{ (row.latest.route or row.latest.state)|label }}</a>{% else %}Not recorded{% endif %}</td><td>{{ 'Pending review' if row.callback else 'None pending' }}</td>
-<td>{{ row.interaction or 'Not recorded' }}</td></tr>
-{% endfor %}</tbody></table></div>
-{% else %}{{ empty('No matching contacts' if query or status or invalid_query else 'No contacts yet', 'Try a different filter or add synthetic contacts through the demo command.') }}{% endif %}
-</section>
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Consent Ledger</div>
+        <h1 class="page-title">Contacts</h1>
+        <div class="text-secondary mt-1">Review masked contact identities and current outbound consent.</div>
+      </div>
+      <div class="col-auto ms-auto">
+        <span class="badge bg-secondary-lt">{{ contacts|length }} shown</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="card mb-3">
+      <div class="card-body">
+        <form class="row g-3 align-items-end" method="get" action="/contacts">
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <label class="form-label" for="contact-q">Contact ID</label>
+            <div class="input-icon">
+              <span class="input-icon-addon">{{ nav_icon('search') }}</span>
+              <input id="contact-q" class="form-control" name="q" value="{{ query }}" maxlength="10" placeholder="C-0001" autocomplete="off">
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <label class="form-label" for="contact-status">Status</label>
+            <select id="contact-status" class="form-select" name="status">
+              <option value="">All contacts</option>
+              {% for value, label in [('eligible','Eligible'),('ineligible','Ineligible'),('opted-out','Opted out'),('callback','Pending callback')] %}
+              <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-auto">
+            <div class="btn-list">
+              <button type="submit" class="btn btn-primary">Filter</button>
+              {% if query or status or invalid_query %}
+              <a href="/contacts" class="btn btn-outline-secondary">Clear</a>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if invalid_query %}
+    <div class="alert alert-warning mb-3" role="status">
+      <div class="d-flex align-items-center gap-2">
+        <span>Search using the displayed contact ID.</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      {% if contacts %}
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table table-hover">
+          <thead>
+            <tr>
+              <th scope="col">Contact</th>
+              <th scope="col">Eligibility</th>
+              <th scope="col">Outbound consent</th>
+              <th scope="col">Do not call</th>
+              <th scope="col">Latest outcome</th>
+              <th scope="col">Callback</th>
+              <th scope="col" class="text-end">Latest interaction</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in contacts %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="avatar avatar-sm bg-blue-lt text-blue fw-semibold">{{ row.label[-2:] }}</span>
+                  <div>
+                    <div class="fw-semibold tabular-nums">{{ row.label }}</div>
+                    <div class="text-secondary small">{{ 'Synthetic' if row.synthetic else 'Masked contact' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ state('eligible' if row.eligible else 'ineligible') }}</td>
+              <td>{{ state(row.consent) }}</td>
+              <td>
+                {% if row.suppressed %}
+                <span class="badge bg-red-lt">Yes</span>
+                {% else %}
+                <span class="text-secondary">No recorded opt-out</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if row.latest %}
+                <a href="/calls/{{ row.latest.id }}" class="fw-medium">{{ (row.latest.route or row.latest.state)|label }}</a>
+                {% else %}
+                <span class="text-secondary">Not recorded</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if row.callback %}
+                <span class="badge bg-yellow-lt">Pending review</span>
+                {% else %}
+                <span class="text-secondary">None pending</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-secondary text-nowrap">{{ row.interaction or 'Not recorded' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        {{ empty('No matching contacts' if query or status or invalid_query else 'No contacts yet', 'Try a different filter or add synthetic contacts through the demo command.') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

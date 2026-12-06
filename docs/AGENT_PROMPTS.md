@@ -1,11 +1,19 @@
-# Retell agent prompts
+# Voice Agent Prompts
 
-This snapshot was retrieved from the configured Retell agent and its referenced single-prompt response engine using read-only API requests on 2026-12-06. Agent version 1 and response-engine version 1 were returned. The agent response reported `is_published: false`. The text below is the current proof-of-concept candidate. Earlier prompt versions are described only through observed experiments. Provider identifiers, raw configuration, and historical call content are kept out of this document. [Voice agent](https://docs.retellai.com/api-references/get-agent) · [Retell LLM response engine](https://docs.retellai.com/api-references/get-retell-llm)
+Verbatim snapshot and importable Retell workflow export ([`docs/workflows/retell-kpr-refinancing-poc-v1.json`](workflows/retell-kpr-refinancing-poc-v1.json)) for **KPR Refinancing — PoC** (Agent v1, LLM v1, `is_published: false`), retrieved on **2026-12-06**.
 
+## Agent & voice runtime configuration
 
-## Universal system prompt (exact)
+| Setting | Configured value | Notes |
+| --- | --- | --- |
+| **Agent / channel / language** | `KPR Refinancing — PoC` · `voice` · `id-ID` | `agent_id` intentionally blank for portable import; `is_published: false`. |
+| **LLM & analysis model** | `retell-llm` v1 · `tell-1` (`cascading` / `standard`) | Same `tell-1` model used for live response generation and post-call analysis. |
+| **Voice synthesis** | `eleven_multilingual_v2` (custom Indonesian voice) | `voice_temperature: 1`, `voice_speed: 1`, `volume: 1`, expressive/colloquial off. |
+| **Turn-taking & call controls** | `start_speaker: agent` · `begin_message_delay_ms: 800` · `interruption_sensitivity: 0.9` | `max_call_duration_ms: 3600000`, `allow_user_dtmf: true`, `voicemail_option: hangup`. |
+| **Tools** | `end_call` (`speak_after_execution: true`) | Lets Ardi close politely before hanging up on completion, decline, or opt-out. |
+| **Memory & storage** | `data_storage_setting: everything` · `contact_memory_config`: read `true`, update `false` | `pii_config.mode: post_call` (`categories: []`); note default agent timezone `America/Los_Angeles` (campaign scheduling uses `Asia/Jakarta`). |
 
-The exact conversation-handling instructions are under “Conversation Handling” in this block. The callback excerpt below is repeated for easier reference.
+## Universal system prompt (verbatim)
 
 ```text
 Identity 
@@ -101,42 +109,32 @@ Clearly communicate uncertainty when information is unavailable.
 This is a proof-of-concept demonstration, not an actual financial service.
 ```
 
-## Welcome message (exact)
+## Welcome message (verbatim)
 
 ```text
 Halo, selamat siang. Perkenalkan, saya Ardi, asisten AI untuk simulasi layanan KPR. Apakah saya boleh meminta waktunya sebentar?
 ```
 
-## Callback handling instructions (exact excerpt)
+## Post-call extraction schema (9 fields)
 
-```text
-If the customer indicates that they are temporarily unavailable, such as being in a meeting, working, driving, or attending another activity:
+| Field | Provider type / selectors | Local normalization & notes |
+| --- | --- | --- |
+| `conversation_consent` | Enum: `granted`, `denied`, `unknown` *(selector omits `deferred`)* | Local schema accepts `deferred`; known selector mismatch tracked below. |
+| `has_active_kpr` | Enum: `yes`, `no`, `unknown` | Strict enum validation. |
+| `mortgage_duration_months` | Number (`>= -1`) | Provider sentinel `-1` normalized to `None` (unknown) on persistence. |
+| `primary_concern` | Enum: `high_interest_rate`, `high_monthly_installment`, `financial_difficulty`, `loan_tenure`, `service_dissatisfaction`, `none`, `other`, `unknown` | Strict enum validation. |
+| `refinancing_interest` | Enum: `interested`, `undecided`, `not_interested`, `not_applicable`, `unknown` | Informational questions alone do not count as `interested`. |
+| `follow_up_consent` | Enum: `granted`, `denied`, `unknown` | Explicit consent for a human consultant; latest decision wins. |
+| `callback_requested` | Boolean (`true` / `false`) | Only explicit agreement for AI/automated redial; excludes human follow-up. |
+| `opt_out_requested` | Boolean (`true` / `false`) | Permanent no-future-contact request; supersedes all other routes. |
+| `callback_preferred_time` | Free-form string | Redacted to `"provided"`/`"unknown"` in JSON; at most one `HH:MM` unconfirmed hint shown in UI. |
 
-Acknowledge their situation and apologize briefly.
+### Verbatim extraction descriptions
 
-Do not continue the mortgage qualification questions.
+<details>
+<summary>Expand all 9 verbatim Retell extraction field prompts</summary>
 
-If it is safe and appropriate to continue briefly, ask once whether they would prefer to receive another call at a more convenient time.
-
-If they agree, ask for their preferred callback day and time.
-
-Acknowledge their preference without claiming that a callback has been successfully scheduled.
-
-Thank the customer and end the call.
-
-If the customer declines a callback, explicitly asks to end the call, or requests no further contact, respect their decision immediately and end the conversation without additional persuasion.
-
-Never assume callback consent simply because the customer is busy.
-
-Distinguish temporary unavailability from explicit rejection and permanent opt-out requests.
-```
-
-## Nine custom extraction descriptions and provider selector values
-
-### `conversation_consent`
-
-Provider input type and selectors — `granted`, `denied`, `unknown`.
-
+#### `conversation_consent`
 ```text
 Determine the customer's willingness to participate in the current conversation.
 
@@ -150,18 +148,12 @@ Consent to a future callback does not constitute consent to continue the current
 Do not infer consent from silence or unrelated responses.
 ```
 
-### `has_active_kpr`
-
-Provider input type and selectors — `yes`, `no`, `unknown`.
-
+#### `has_active_kpr`
 ```text
 Determine whether the customer explicitly stated that they currently have an active mortgage (KPR). Return 'yes' if confirmed, 'no' if explicitly denied, or 'unknown' if the information was not established. Do not confuse a previous or fully repaid mortgage with an active mortgage.
 ```
 
-### `mortgage_duration_months`
-
-Provider input type and selectors — Free-form number.
-
+#### `mortgage_duration_months`
 ```text
 Extract the elapsed duration of the customer's active mortgage in months.
 
@@ -178,26 +170,17 @@ Return -1 if the duration is unknown, ambiguous, not provided, or not applicable
 Never invent a duration.
 ```
 
-### `primary_concern`
-
-Provider input type and selectors — `high_interest_rate`, `high_monthly_installment`, `financial_difficulty`, `loan_tenure`, `service_dissatisfaction`, `none`, `other`, `unknown`.
-
+#### `primary_concern`
 ```text
 Identify the customer's primary explicitly stated concern regarding their current mortgage. Select the most prominent concern based on the conversation. Use 'none' if the customer explicitly states they have no concerns, 'other' for concerns outside the available categories, or 'unknown' if no concern was established.
 ```
 
-### `refinancing_interest`
-
-Provider input type and selectors — `interested`, `undecided`, `not_interested`, `not_applicable`, `unknown`.
-
+#### `refinancing_interest`
 ```text
 Determine the customer's final expressed level of interest in exploring mortgage refinancing or KPR takeover. Return 'interested' for explicit interest, 'undecided' if the customer is still considering the option, 'not_interested' for explicit rejection, 'not_applicable' if the customer has no active mortgage, or 'unknown' if interest was not established. Asking an informational question alone does not establish interest.
 ```
 
-### `follow_up_consent`
-
-Provider input type and selectors — `granted`, `denied`, `unknown`.
-
+#### `follow_up_consent`
 ```text
 Determine whether the customer explicitly consents to being contacted by a human mortgage consultant or sales representative for further discussion about mortgage refinancing.
 
@@ -213,10 +196,7 @@ Interest in refinancing alone does not constitute follow-up consent.
 Always respect the customer's latest explicit decision. If the customer requests no further contact, return "denied".
 ```
 
-### `callback_requested`
-
-Provider input type — boolean (`true` or `false`).
-
+#### `callback_requested`
 ```text
 Determine whether the customer explicitly requests or agrees to reschedule the current AI assistant's call to another time.
 
@@ -248,25 +228,21 @@ Do not infer a callback request solely from refinancing interest or consent to h
 If no explicit automated callback request or agreement is established, return false.
 ```
 
-### `opt_out_requested`
-
-Provider input type — boolean (`true` or `false`).
-
+#### `opt_out_requested`
 ```text
 Return true if the customer explicitly requests not to receive future calls or marketing communications. Return false if no explicit opt-out request was detected. Distinguish ending the current conversation or declining the current offer from requesting no future contact. Never override an existing do-not-call status based on this field.
 ```
 
-### `callback_preferred_time`
-
-Provider input type and selectors — Free-form string.
-
+#### `callback_preferred_time`
 ```text
 Extract the callback day and time explicitly requested by the customer. Preserve relative time expressions in natural language. Do not invent a date, time, or timezone. Return "unknown" if no preferred callback time was provided.
 ```
 
-## Call Successful evaluation (exact)
+</details>
 
-Provider preset with required set to true.
+## Call Successful evaluation criteria (verbatim)
+
+Provider preset with `required: true`:
 
 ```text
 Evaluate whether the AI assistant handled the conversation appropriately according to the customer's situation.
@@ -298,13 +274,9 @@ Fails to handle the customer's situation appropriately.
 Do not equate call success with sales conversion or customer interest.
 ```
 
-## Design decisions and known schema mismatch
+## Known prompt/schema mismatch
 
-- **Role and objective.** The prompt names Ardi, discloses the AI simulation, and gives the assistant a narrow task in natural Indonesian. It asks about active mortgages, elapsed duration, concerns, and expressed refinancing interest.
-- **Conversation flow.** The assistant asks permission before qualification, asks one question at a time, and closes politely when there is no active mortgage or the customer declines.
-- **Conditional callback.** Temporary unavailability pauses qualification. The assistant may ask once about an automated callback if it is safe to proceed briefly. The preferred time remains a preference. The application turns it into a review item and requires separate confirmation to schedule it.
-- **Separate permissions.** The extraction descriptions contain examples that distinguish asking the AI to call again from agreeing to human follow-up. Refinancing interest alone grants neither permission. An explicit opt-out suppresses subsequent attempts and review actions.
-- **Financial and privacy guardrails.** The conversation describes potential benefits conditionally and bars guarantees, invented offers, and requests for sensitive identifiers or credentials.
-- **Structured extraction.** The provider uses enum, number, boolean, and string fields. The local validator checks each value separately and preserves missing booleans, false, and zero as distinct cases. The provider's `-1` duration sentinel becomes an unknown duration at the post-call persistence boundary. Free-text preferences are withheld from dashboard output except for one recognizable, unconfirmed clock-time hint.
-- **Current Retell selector mismatch.** The `conversation_consent` instructions describe `deferred`, and the application accepts it. The retrieved provider selector exposes only `granted`, `denied` and `unknown`. A future authorized agent update should align the selector and rerun the busy-customer case. The single historical browser call passed schema validation and cannot establish selector coverage or extraction accuracy across cases.
-- **Call success.** The evaluation recognizes valid outcomes such as rejection, a handled callback request, or an honored opt-out. It measures conversation handling separately from sales conversion.
+The `conversation_consent` prompt instructs returning `"deferred"` for temporarily unavailable callers and [`campaigns/mortgage_refinancing/extraction.py`](../campaigns/mortgage_refinancing/extraction.py) accepts it, but the retrieved Retell selector currently lists only `granted`, `denied`, and `unknown`. Before publishing a live agent, align the provider selector to include `deferred` and re-test busy-caller scenarios.
+
+---
+[AI Usage](AI_USAGE.md) · [Experiment Log](EXPERIMENT_LOG.md) · [Voice Samples](../samples/voice_recordings/README.md)

@@ -1,28 +1,109 @@
+{% from "components.html" import nav_icon %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="icon" href="data:,">
   <title>{% block title %}Overview{% endblock %} | AI Calling</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/tabler/tabler.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='dashboard.css') }}">
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="/"><span class="wave" aria-hidden="true"></span><span>AI Calling<small>Campaign Manager</small></span></a>
-    <nav aria-label="Operator navigation">
-      {% for key, href, label, icon in [('overview','/','Overview','overview'), ('campaigns','/campaigns','Campaigns','campaigns'), ('contacts','/contacts','Contacts','contacts'), ('history','/calls','Call History','history'), ('reviews','/reviews','Review Queue','reviews')] %}
-      <a href="{{ href }}" {% if page == key %}aria-current="page"{% endif %}><span class="nav-icon {{ icon }}" aria-hidden="true"></span>{{ label }}</a>
-      {% endfor %}
-    </nav>
-    <span class="sidebar-note">Read-only workspace</span>
+<body class="layout-fluid">
+<a class="skip-link visually-hidden-focusable" href="#main">Skip to content</a>
+{% set pending_reviews_count = (reviews.get('callbacks', [])|length + reviews.get('leads', [])|length + reviews.get('incomplete', [])|length + reviews.get('conflicts', [])|length) if reviews is defined else 0 %}
+<div class="page">
+  <aside class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
+    <div class="container-fluid">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="navbar-brand navbar-brand-autodark me-auto me-lg-0">
+        <a href="/" class="d-flex align-items-center gap-2 text-decoration-none text-reset">
+          <span class="brand-mark d-inline-flex align-items-center justify-content-center rounded-2" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3v18"/><path d="M8 7v10"/><path d="M16 7v10"/><path d="M4 10v4"/><path d="M20 10v4"/></svg>
+          </span>
+          <span class="d-flex flex-column lh-1">
+            <span class="fw-bold fs-4 text-white">AI Calling</span>
+            <small class="text-secondary mt-1 brand-subtitle">Campaign Manager</small>
+          </span>
+        </a>
+      </div>
+      <div class="collapse navbar-collapse" id="sidebar-menu">
+        <ul class="navbar-nav pt-lg-3">
+          {% for key, href, label, icon in [
+            ('overview', '/', 'Overview', 'overview'),
+            ('campaigns', '/campaigns', 'Campaigns', 'campaigns'),
+            ('contacts', '/contacts', 'Contacts', 'contacts'),
+            ('history', '/calls', 'Call History', 'history'),
+            ('reviews', '/reviews', 'Review Queue', 'reviews')
+          ] %}
+          <li class="nav-item{% if page == key %} active{% endif %}">
+            <a class="nav-link{% if page == key %} active{% endif %}" href="{{ href }}" {% if page == key %}aria-current="page"{% endif %}>
+              <span class="nav-link-icon d-md-none d-lg-inline-block">{{ nav_icon(icon) }}</span>
+              <span class="nav-link-title">{{ label }}</span>
+              {% if key == 'reviews' and pending_reviews_count %}
+              <span class="badge badge-sm bg-yellow text-yellow-fg ms-auto sidebar-badge">{{ pending_reviews_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="mt-auto px-3 py-3 border-top border-secondary border-opacity-25 d-none d-lg-block">
+          <div class="small text-secondary d-flex align-items-center gap-2">
+            <span class="status-dot bg-azure"></span>
+            <span>Read-only workspace</span>
+          </div>
+          <div class="small text-secondary opacity-75 mt-1">Masked contact identities</div>
+        </div>
+      </div>
+    </div>
   </aside>
-  <div class="workspace">
-    <header class="topbar"><span>Operations</span><span class="mode"><i aria-hidden="true"></i> Simulation mode</span></header>
-    <main id="main">{% block content %}{% endblock %}</main>
+
+  <div class="page-wrapper">
+    <header class="navbar navbar-expand-md d-print-none bg-body-tertiary border-bottom app-topbar">
+      <div class="container-xl">
+        <div class="d-flex align-items-center gap-2 text-secondary small fw-medium">
+          <span class="text-body fw-semibold">Operations</span>
+          <span class="text-secondary">/</span>
+          <span>{% block breadcrumb %}Overview{% endblock %}</span>
+        </div>
+        <div class="navbar-nav flex-row ms-auto align-items-center gap-2">
+          <span class="badge bg-secondary-lt d-none d-sm-inline-flex">Read-only</span>
+          <span class="status status-azure">
+            <span class="status-dot status-dot-animated"></span>
+            Simulation mode
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="flex-fill">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer footer-transparent d-print-none">
+      <div class="container-xl">
+        <div class="row text-center align-items-center flex-row-reverse">
+          <div class="col-lg-auto ms-lg-auto">
+            <ul class="list-inline list-inline-dots mb-0">
+              <li class="list-inline-item"><a href="/campaigns" class="link-secondary">Campaigns</a></li>
+              <li class="list-inline-item"><a href="/contacts" class="link-secondary">Contacts</a></li>
+              <li class="list-inline-item"><a href="/calls" class="link-secondary">Call History</a></li>
+              <li class="list-inline-item"><a href="/reviews" class="link-secondary">Review Queue</a></li>
+            </ul>
+          </div>
+          <div class="col-12 col-lg-auto mt-3 mt-lg-0">
+            <ul class="list-inline list-inline-dots mb-0">
+              <li class="list-inline-item">AI Calling Campaign Manager</li>
+              <li class="list-inline-item">Read-only operator dashboard</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
   </div>
 </div>
+<script src="{{ url_for('static', path='vendor/tabler/tabler.min.js') }}" defer></script>
 </body>
 </html>

@@ -1,26 +1,87 @@
 {% extends "base.html" %}
 {% from "components.html" import empty %}
 {% block title %}Review Queue{% endblock %}
+{% block breadcrumb %}Review Queue{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Review Queue</h1><p>Callback requests, follow-up candidates, and results that need operator judgment.</p></div>
-<div class="review-grid">
-{% for key, heading, note in [
- ('callbacks', 'Callback candidates', 'A callback was requested and outbound consent is currently valid.'),
- ('leads', 'Human follow-up', 'Active mortgage, refinancing interest, and explicit follow-up permission were extracted.'),
- ('incomplete', 'Ambiguous or incomplete', 'An ambiguous attempt or partial extraction needs review.'),
- ('conflicts', 'Consent conflicts', 'Current consent or extracted signals conflict with a proposed follow-up.')] %}
-<section class="panel">
-<div class="panel-head"><div><h2>{{ heading }}</h2><p>{{ note }}</p></div><span class="tag">{{ reviews.get(key, [])|length }}</span></div>
-{% for row in reviews.get(key, []) %}
-<div class="review-item"><div><a href="/calls/{{ row.id }}">Call #{{ row.id }}</a> <span class="muted">· {{ row.contact }}</span><small>{{ row.campaign }} · {{ row.mode }}</small></div>
-{% if key == 'callbacks' %}<p>Preferred time <strong>{{ row.hint or 'No displayable time' }}</strong> · unconfirmed</p>
-{% elif key == 'leads' %}<p>Conversation permission granted · active mortgage · interested · follow-up permission granted</p>
-{% elif key == 'conflicts' %}<p>Current outbound consent <strong>{{ row.consent }}</strong>. Check the extracted permissions before any outreach.</p>
-{% elif row.state == 'ambiguous' %}<p>Dispatch outcome remains unresolved.</p>
-{% else %}<p>Extraction fields · {{ row.report.get('missing_fields', [])|length }} missing · {{ row.report.get('invalid_fields', [])|length }} invalid. Review the call detail.</p>{% endif %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Operator Triage</div>
+        <h1 class="page-title">Review Queue</h1>
+        <div class="text-secondary mt-1">Callback requests, follow-up candidates, and results that need operator judgment.</div>
+      </div>
+      <div class="col-auto ms-auto">
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge bg-yellow-lt">{{ reviews.get('callbacks', [])|length }} callbacks</span>
+          <span class="badge bg-green-lt">{{ reviews.get('leads', [])|length }} follow-up</span>
+          <span class="badge bg-blue-lt">{{ reviews.get('incomplete', [])|length }} incomplete</span>
+          <span class="badge bg-red-lt">{{ reviews.get('conflicts', [])|length }} conflicts</span>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
-{% else %}{{ empty('No items', 'New records appear here when they meet this review category.') }}{% endfor %}
-</section>
-{% endfor %}
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-cards">
+      {% for key, heading, note, accent in [
+        ('callbacks', 'Callback candidates', 'A callback was requested and outbound consent is currently valid.', 'yellow'),
+        ('leads', 'Human follow-up', 'Active mortgage, refinancing interest, and explicit follow-up permission were extracted.', 'green'),
+        ('incomplete', 'Ambiguous or incomplete', 'An ambiguous attempt or partial extraction needs review.', 'blue'),
+        ('conflicts', 'Consent conflicts', 'Current consent or extracted signals conflict with a proposed follow-up.', 'red')
+      ] %}
+      {% set items = reviews.get(key, []) %}
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-status-top bg-{{ accent }}"></div>
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">{{ heading }}</h2>
+              <div class="card-subtitle">{{ note }}</div>
+            </div>
+            <div class="card-actions">
+              <span class="badge bg-{{ accent }}-lt">{{ items|length }}</span>
+            </div>
+          </div>
+          {% if items %}
+          <div class="list-group list-group-flush">
+            {% for row in items %}
+            <div class="list-group-item">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div>
+                  <a href="/calls/{{ row.id }}" class="fw-semibold">Call #{{ row.id }}</a>
+                  <span class="text-secondary">· {{ row.contact }}</span>
+                </div>
+                <span class="badge {% if row.simulated %}bg-azure-lt{% else %}bg-purple-lt{% endif %}">{{ row.mode }}</span>
+              </div>
+              <div class="text-secondary small mt-1">{{ row.campaign }}</div>
+              <p class="mb-0 mt-2 small">
+                {% if key == 'callbacks' %}
+                  Preferred time <strong class="tabular-nums">{{ row.hint or 'No displayable time' }}</strong> · unconfirmed
+                {% elif key == 'leads' %}
+                  Conversation permission granted · active mortgage · interested · follow-up permission granted
+                {% elif key == 'conflicts' %}
+                  Current outbound consent <strong>{{ row.consent }}</strong>. Check the extracted permissions before any outreach.
+                {% elif row.state == 'ambiguous' %}
+                  Dispatch outcome remains unresolved.
+                {% else %}
+                  Extraction fields · {{ row.report.get('missing_fields', [])|length }} missing · {{ row.report.get('invalid_fields', [])|length }} invalid. Review the call detail.
+                {% endif %}
+              </p>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="card-body">
+            {{ empty('No items', 'New records appear here when they meet this review category.') }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
 </div>
 {% endblock %}
