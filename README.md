@@ -1,6 +1,6 @@
-# AI Calling Campaign Manager
+# AI Calling Campaign 
 
-A consent-aware outbound calling campaign prototype that contacts up to 100 eligible people per day to identify active Indonesian mortgages (KPR) and refinancing interest, while keeping refinancing interest, automated callback permission, human follow-up permission, and opt-out suppression separate.
+A outbound calling campaign prototype that contacts up to 100 eligible people per day to identify active Indonesian mortgages (KPR) and refinancing interest, while keeping refinancing interest, automated callback permission, human follow-up permission, and opt-out suppression separate.
 
 ## Key capabilities
 
