@@ -17,3 +17,5 @@ private/
 *.log
 *.pem
 *.key
+.playwright-cli/
+output/playwright/

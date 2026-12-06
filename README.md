@@ -19,6 +19,28 @@ Run `uv run --locked alembic upgrade head` from the project root. By default thi
 
 Run `uv run --locked alembic check` after applying migrations to check for supported schema differences between SQLAlchemy models and the database.
 
+## Operator dashboard
+
+Start the local dashboard after applying migrations:
+
+```powershell
+uv sync --locked
+uv run --locked alembic upgrade head
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --no-access-log
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The read-only pages are Overview (`/`), Campaigns (`/campaigns`), Contacts (`/contacts`), Call History (`/calls`), Call Detail (`/calls/{id}`), and Review Queue (`/reviews`). Keep the dashboard on loopback. It has no operator authentication.
+
+For the demo, use an empty database and run these commands before starting the server from the same shell:
+
+```powershell
+$env:DATABASE_URL = 'sqlite:///dashboard-demo.sqlite3'
+uv run --locked alembic upgrade head
+uv run --locked python -m scripts.seed_dashboard
+```
+
+The seed creates two campaigns, ten synthetic contacts, seven completed mock attempts and two queued attempts. It includes synthetic review cases. Mock records have no provider connection, duration, latency, or cost telemetry. [Reporting definitions](docs/ARCHITECTURE.md#phase-6-operator-dashboard)
+
 ## Mock campaign
 
 Use a fresh local SQLite database for the demo. After migration, seed five synthetic contacts and process their queued work:

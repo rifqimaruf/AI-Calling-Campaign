@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>{% block title %}Overview{% endblock %} | AI Calling</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='dashboard.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="wave" aria-hidden="true"></span><span>AI Calling<small>Campaign Manager</small></span></a>
+    <nav aria-label="Operator navigation">
+      {% for key, href, label, icon in [('overview','/','Overview','overview'), ('campaigns','/campaigns','Campaigns','campaigns'), ('contacts','/contacts','Contacts','contacts'), ('history','/calls','Call History','history'), ('reviews','/reviews','Review Queue','reviews')] %}
+      <a href="{{ href }}" {% if page == key %}aria-current="page"{% endif %}><span class="nav-icon {{ icon }}" aria-hidden="true"></span>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <span class="sidebar-note">Read-only workspace</span>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span>Operations</span><span class="mode"><i aria-hidden="true"></i> Simulation mode</span></header>
+    <main id="main">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+</body>
+</html>

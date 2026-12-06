@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, CheckConstraint, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, Float, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -86,6 +86,11 @@ class CallAttempt(Base):
     created_at: Mapped[int]
     available_at: Mapped[int | None]
     dispatch_day: Mapped[str | None] = mapped_column(String(10))
+    provider_status: Mapped[str | None] = mapped_column(String(24))
+    connected_at: Mapped[int | None]
+    duration_ms: Mapped[int | None]
+    latency_ms: Mapped[float | None] = mapped_column(Float())
+    provider_cost: Mapped[float | None] = mapped_column(Float())
 
 
 class CallAnalysis(Base):
@@ -95,3 +100,4 @@ class CallAnalysis(Base):
     route: Mapped[str] = mapped_column(String(20))
     report: Mapped[dict] = mapped_column(JSON)
     received_at: Mapped[int]
+    callback_time_hint: Mapped[str | None] = mapped_column(String(5))

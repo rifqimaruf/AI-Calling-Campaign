@@ -5,10 +5,12 @@ from time import time_ns
 
 from dotenv import dotenv_values
 from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import Engine
 from starlette.concurrency import run_in_threadpool
 
 from app.core.database import ROOT, make_engine
+from app.dashboard import router as dashboard_router
 from app.providers.retell_webhook import valid_signature
 from app.webhooks import process_retell_event
 
@@ -27,6 +29,8 @@ def create_app(engine: Engine | None = None, webhook_key: str | None = None) -> 
                 application.state.engine.dispose()
 
     application = FastAPI(lifespan=lifespan)
+    application.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
+    application.include_router(dashboard_router)
 
     @application.post("/webhooks/retell", status_code=204)
     async def retell_webhook(request: Request) -> Response:

@@ -7,7 +7,7 @@
 - [x] Phase 4. Evaluate scheduler options and implement finite mock worker ticks, persistent queue state, daily quota accounting, bounded retries, and consent and calling-window checks.
 - [x] Phase 5. Verify Retell webhook signatures, process matched events idempotently, validate extraction, suppress opt-outs, and persist callback and lead review items.
 - [ ] Confirm callback times in a review workflow and exercise live webhook delivery with authorized, linked attempts.
-- [ ] Phase 6. Add a dashboard and operational reporting.
+- [x] Phase 6. Add a read-only operator dashboard, database-backed metrics, a synthetic demo seed, and reporting tests.
 - [ ] Phase 7. Run reliability tests and a simulated 100-contact campaign. Validate telephony and capacity only under separately authorized conditions.
 - [ ] Before live dispatch. Add configurable live concurrency, provider rate-limit handling, and reconciliation for ambiguous provider requests. Validate enrollment and dispatch authorization.
 - [ ] Phase 8. Prepare reproducible assessment material with sanitized artifacts and verified results.

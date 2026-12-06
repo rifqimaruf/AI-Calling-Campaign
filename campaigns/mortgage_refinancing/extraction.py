@@ -1,3 +1,4 @@
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
@@ -18,6 +19,17 @@ class MortgageExtraction(BaseModel):
     callback_requested: bool
     opt_out_requested: bool
     callback_preferred_time: str
+
+
+def callback_time_hint(analysis: object) -> str | None:
+    custom = analysis.get("custom_analysis_data") if isinstance(analysis, dict) else None
+    value = custom.get("callback_preferred_time") if isinstance(custom, dict) else None
+    if not isinstance(value, str) or len(value) > 120:
+        return None
+    times = list(re.finditer(r"(?<![\w:])(?:[01][0-9]|2[0-3]):[0-5][0-9](?![\w:])", value))
+    if len(times) != 1 or re.match(r"\s*[ap]\.?m\b", value[times[0].end():], re.IGNORECASE):
+        return None
+    return times[0].group()
 
 
 def summarize_analysis(analysis: object) -> dict[str, object]:

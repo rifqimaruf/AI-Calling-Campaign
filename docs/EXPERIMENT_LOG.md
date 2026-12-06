@@ -28,3 +28,7 @@ A fresh SQLite database was migrated to head and seeded with five synthetic cont
 ## Phase 5 execution
 
 The local suite passed 22 tests, including signed synthetic webhook requests, invalid signatures and replay age, duplicated and out-of-order events, opt-out supersession, and callback review routing. The receiver was exercised in process. Live Retell delivery and human follow-up remain unverified.
+
+## Phase 6 execution
+
+The test suite passed 26 tests, including four dashboard tests covering empty routes, seeded data, masked identifiers, retry accounting, local date boundaries, nullable telemetry, and consent changes after extraction. Edge rendered the synthetic overview at 1440 and 390 pixels wide. The seed recorded seven mock dispatches and two queued attempts, with zero provider call starts. All dashboard verification used local data.

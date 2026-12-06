@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "components.html" import empty, state, number, truth %}
+{% block title %}Call History{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Call History</h1><p>Execution state, provider telemetry, and post-call outcomes.</p></div>
+<form class="filters" method="get" action="/calls"><label>Record mode<select name="mode"><option value="">All records</option><option value="simulation" {% if mode == 'simulation' %}selected{% endif %}>Simulation</option><option value="provider" {% if mode == 'provider' %}selected{% endif %}>Live record</option></select></label><button>Filter</button>{% if mode %}<a href="/calls">Clear</a>{% endif %}</form>
+<section class="panel">
+{% if calls %}
+<div class="table-wrap"><table class="history-table"><thead><tr>
+<th scope="col">Call</th><th scope="col">Campaign / contact</th><th scope="col">Mode</th><th scope="col">Attempt / provider</th><th scope="col">Duration</th><th scope="col">Success</th><th scope="col">Sentiment</th><th scope="col">Cost</th><th scope="col">Latency</th><th scope="col">Business outcome</th><th scope="col">Created</th>
+</tr></thead><tbody>
+{% for row in calls %}<tr>
+<td><a href="/calls/{{ row.id }}">#{{ row.id }}</a><small>Attempt {{ row.number }}</small></td><td>{{ row.campaign }}<small>{{ row.contact }}</small></td><td>{{ row.mode }}</td><td>{{ state(row.state) }}<small>{{ row.provider_status|label }}</small></td>
+<td>{{ number(row.duration / 1000 if row.duration is not none else none, ' s') }}</td><td>{{ truth(row.report.get('call_successful')) }}</td><td>{{ row.report.get('user_sentiment') or 'Not recorded' }}</td><td>{{ number(row.cost, ' units', 3) }}</td><td>{{ number(row.latency, ' ms') }}</td><td>{{ row.route|label }}</td><td>{{ row.timestamp }}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+{% else %}{{ empty('No matching calls' if mode else 'No calls recorded', 'Call attempts appear here once a campaign is queued.') }}{% endif %}
+</section>
+{% endblock %}

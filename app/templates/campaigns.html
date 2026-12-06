@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "components.html" import quota, empty, state %}
+{% block title %}Campaigns{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Campaigns</h1><p>Campaign configuration, quota usage, and execution outcomes.</p></div>
+{% if campaigns %}
+<section class="panel table-wrap"><table class="campaign-table"><thead><tr>
+<th scope="col">Campaign</th><th scope="col">Status</th><th scope="col">Voice agent</th><th scope="col">Daily contacts</th><th scope="col">Daily attempts</th><th scope="col">Calling window</th><th scope="col">Outcomes</th>
+</tr></thead><tbody>
+{% for row in campaigns %}{% set c = row.campaign %}
+<tr><td><strong>{{ c.name }}</strong><small>{{ c.campaign_type|label }}</small></td>
+<td>{{ state(row.status|lower) }}</td><td>{{ c.agent_reference or ('Mock agent' if c.provider == 'mock' else 'Not configured') }}<small>{{ c.provider|label }}</small></td>
+<td>{{ quota(row.contacts, c.daily_contact_limit, 'Daily contacts') }}<small>{{ row.day or 'Invalid timezone' }}</small></td><td>{{ quota(row.attempts, c.daily_attempt_limit, 'Daily attempts') }}</td>
+<td>{{ row.window }}<small>{{ c.timezone }}</small></td>
+<td><strong>{{ row.completed }} finished</strong><small>{{ row.pending }} pending · {{ row.outcomes.get('failed', 0) }} failed · {{ row.outcomes.get('cancelled', 0) }} cancelled</small></td>
+</tr>{% endfor %}
+</tbody></table></section>
+{% else %}<section class="panel">{{ empty('No campaigns yet', 'Campaigns appear as soon as the database has a campaign configuration.') }}</section>{% endif %}
+{% endblock %}

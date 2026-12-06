@@ -1,0 +1,25 @@
+{% macro state(value) %}
+<span class="badge {% if value in ('finished','granted','active','eligible','lead_review') %}positive{% elif value in ('failed','suppressed','opted out','ineligible','consent_conflict') %}negative{% elif value in ('ambiguous','paused','review','callback_review') %}caution{% endif %}">{{ value|label }}</span>
+{% endmacro %}
+
+{% macro kpi(label, value, note) %}
+<article class="kpi"><span>{{ label }}</span><strong>{{ value }}</strong><small>{{ note }}</small></article>
+{% endmacro %}
+
+{% macro number(value, unit='', precision=1) %}
+{%- if value is none -%}<span class="muted">Not recorded</span>{%- else -%}{{ ('%.*f'|format(precision, value)).rstrip('0').rstrip('.') if precision else value }}{{ unit }}{%- endif -%}
+{% endmacro %}
+
+{% macro truth(value) %}
+{% if value is sameas true %}Yes{% elif value is sameas false %}No{% else %}<span class="muted">Not recorded</span>{% endif %}
+{% endmacro %}
+
+{% macro quota(used, limit, label) %}
+{% if used is none %}<span class="muted">Unavailable</span>{% else %}
+<div class="quota"><span><strong>{{ used }}</strong> / {{ limit }}</span><progress aria-label="{{ label }}" value="{{ [used, limit]|min }}" max="{{ limit }}"></progress></div>
+{% endif %}
+{% endmacro %}
+
+{% macro empty(title, detail) %}
+<div class="empty"><strong>{{ title }}</strong><p>{{ detail }}</p></div>
+{% endmacro %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "components.html" import empty, state, number, truth %}
+{% block title %}Call #{{ call.id }}{% endblock %}
+{% block content %}
+<a class="back" href="/calls">← Call history</a>
+<div class="page-head"><h1>Call #{{ call.id }}</h1><p>{{ call.campaign }} · {{ call.contact }} · {{ call.mode }}</p></div>
+<div class="overview-grid">
+<section class="panel"><div class="panel-head"><h2>Call metadata</h2></div><dl class="quality">
+<div><dt>Attempt state</dt><dd>{{ state(call.state) }}</dd></div><div><dt>Provider status</dt><dd>{{ call.provider_status|label }}</dd></div>
+<div><dt>Created</dt><dd>{{ call.timestamp }}</dd></div><div><dt>Dispatched campaign day</dt><dd>{{ call.day or 'Not recorded' }}</dd></div>
+<div><dt>Duration</dt><dd>{{ number(call.duration / 1000 if call.duration is not none else none, ' s') }}</dd></div><div><dt>Latency</dt><dd>{{ number(call.latency, ' ms') }}</dd></div>
+<div><dt>Recorded cost</dt><dd>{{ number(call.cost, ' provider units', 3) }}</dd></div><div><dt>Conversation success</dt><dd>{{ truth(call.report.get('call_successful')) }}</dd></div><div><dt>Sentiment</dt><dd>{{ call.report.get('user_sentiment') or 'Not recorded' }}</dd></div>
+</dl></section>
+<section class="panel"><div class="panel-head"><h2>Qualification result</h2></div><dl class="quality">
+<div><dt>Review route</dt><dd>{{ state(call.route) }}</dd></div><div><dt>Current outbound consent</dt><dd>{{ call.consent }}</dd></div>
+{% if call.route == 'callback_review' %}<div><dt>Preferred time</dt><dd>{{ call.hint or 'No displayable time' }}<small> · unconfirmed</small></dd></div>{% endif %}
+</dl><p class="panel-note">Review routes are derived from structured extraction and current consent. Human review is required before outreach.</p></section>
+</div>
+<section class="panel"><div class="panel-head"><h2>Structured extraction</h2></div>
+{% if call.report %}
+<dl class="quality">
+{% for field,value in call.report.get('extraction', {}).items() %}<div><dt>{{ field|label }}</dt><dd>{% if value is boolean %}{{ truth(value) }}{% elif field == 'mortgage_duration_months' and value == -1 %}Unknown{% elif value is string %}{{ value|label }}{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
+{% for field in call.report.get('missing_fields', []) %}<div><dt>{{ field|label }}</dt><dd class="muted">Missing</dd></div>{% endfor %}
+{% for field in call.report.get('invalid_fields', []) %}<div><dt>{{ field|label }}</dt><dd class="muted">Invalid</dd></div>{% endfor %}
+</dl>
+{% else %}{{ empty('No extraction recorded', 'Structured results appear after a matched call analysis is received.') }}{% endif %}
+</section>
+{% endblock %}

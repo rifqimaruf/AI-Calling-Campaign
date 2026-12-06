@@ -37,24 +37,35 @@ def record_outbound_consent(
     return event
 
 
-def has_outbound_consent(session: Session, contact_id: int, *, at: int) -> bool:
+def consent_history(at: int):
     # Any recorded opt-out wins. At equal timestamps, denial wins over a grant.
-    decision = session.scalar(
+    return (
         select(ConsentEvent)
-        .where(ConsentEvent.contact_id == contact_id, ConsentEvent.recorded_at <= at)
+        .where(ConsentEvent.recorded_at <= at)
         .order_by(
             (ConsentEvent.decision == "opt_out").desc(),
             ConsentEvent.recorded_at.desc(),
             (ConsentEvent.decision == "denied").desc(),
             ConsentEvent.id.desc(),
         )
-        .limit(1)
     )
-    return (
-        decision is not None
-        and decision.decision == "granted"
-        and (decision.expires_at is None or at < decision.expires_at)
-    )
+
+
+def consent_status(decision: ConsentEvent | None, *, at: int) -> str:
+    if decision is None:
+        return "Missing"
+    if decision.decision == "opt_out":
+        return "Opted out"
+    if decision.decision == "denied":
+        return "Denied or conflicting"
+    if decision.expires_at is not None and at >= decision.expires_at:
+        return "Expired"
+    return "Granted"
+
+
+def has_outbound_consent(session: Session, contact_id: int, *, at: int) -> bool:
+    decision = session.scalar(consent_history(at).where(ConsentEvent.contact_id == contact_id).limit(1))
+    return consent_status(decision, at=at) == "Granted"
 
 
 def is_suppressed(session: Session, contact_id: int, *, at: int) -> bool:

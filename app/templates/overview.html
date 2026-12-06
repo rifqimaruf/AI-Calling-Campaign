@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "components.html" import kpi, quota, empty, state, number %}
+{% block content %}
+<div class="page-head"><h1>Overview</h1><p>Monitor campaign activity, call outcomes, and operator reviews.</p></div>
+<section class="kpis" aria-label="Key campaign metrics">
+  {{ kpi('Daily contact quota', metrics.contacts ~ ' / ' ~ metrics.quota if metrics.quota else '—', metrics.unique_today ~ ' distinct contacts across campaigns today') }}
+  {{ kpi('Active campaigns', metrics.active, 'Unpaused · all campaigns') }}
+  {{ kpi('Connected calls', metrics.connected, 'Recorded provider starts') }}
+  {{ kpi('Qualified leads', metrics.leads, 'Unique contacts awaiting human review') }}
+  {{ kpi('Call attempts', metrics.attempts, 'Dispatched · all time') }}
+  {{ kpi('Completed calls', metrics.completed, metrics.simulated ~ ' simulated completions tracked separately') }}
+  {{ kpi('Pending reviews', metrics.callbacks + metrics.follow_up, metrics.callbacks ~ ' callback · ' ~ metrics.follow_up ~ ' follow-up') }}
+  {{ kpi('Opt-out outcomes', metrics.opt_outs, 'Calls with an explicit opt-out') }}
+</section>
+
+<div class="overview-grid">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Call activity</h2><p>Quota-tracked attempts by campaign-local day</p></div><span class="tag">Last 7 days</span></div>
+    {% if trend|sum %}
+    {% set peak = trend|max %}
+    <div class="chart" role="list" aria-label="Dispatch attempts by day">
+      {% for count in trend %}
+      <div class="chart-day" role="listitem">
+        <span class="bar-value">{{ count }}</span>
+        <div class="bar-slot"><div class="bar" style="height: {{ (count * 100 / peak)|round|int }}%"></div></div>
+        <span class="bar-label">{{ 'Today' if loop.last else '−' ~ (7-loop.index) ~ 'd' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}{{ empty('No dispatch activity yet', 'Attempts will appear here when a campaign records a dispatch.') }}{% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Attempt outcomes</h2><p>Queue and execution states · all time</p></div></div>
+    {% if distribution %}
+    <ul class="outcomes">{% for state_name, count in distribution|dictsort %}<li><span>{{ state(state_name) }}</span><b>{{ count }}</b></li>{% endfor %}</ul>
+    {% else %}{{ empty('No attempts recorded', 'Outcome counts appear once attempts are queued.') }}{% endif %}
+  </section>
+</div>
+
+<div class="overview-grid">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Active campaigns</h2><p>Daily contact usage in each campaign’s timezone</p></div><a href="/campaigns">View campaigns →</a></div>
+    {% for row in campaigns if row.status == 'Active' %}
+    <div class="campaign-line"><strong>{{ row.campaign.name }}</strong><span class="muted">{{ row.campaign.timezone }}</span>{{ quota(row.contacts, row.campaign.daily_contact_limit, 'Daily contacts for ' ~ row.campaign.name) }}</div>
+    {% else %}{{ empty('No active campaigns', 'Unpaused campaigns appear here with their daily quota usage.') }}{% endfor %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Provider call quality</h2><p>Recorded telemetry only</p></div></div>
+    <dl class="quality">
+      <div><dt>Conversation success</dt><dd>{% if metrics.scored %}{{ '%.1f'|format(metrics.successes * 100 / metrics.scored) }}% <small>({{ metrics.successes }}/{{ metrics.scored }} scored)</small>{% else %}Not recorded{% endif %}</dd></div>
+      <div><dt>Average duration</dt><dd>{{ number(metrics.duration / 1000 if metrics.duration is not none else none, ' s') }}{% if metrics.duration_count %} <small>({{ metrics.duration_count }} calls)</small>{% endif %}</dd></div>
+      <div><dt>Average end-to-end latency</dt><dd>{{ number(metrics.latency, ' ms') }}{% if metrics.latency_count %} <small>({{ metrics.latency_count }} calls)</small>{% endif %}</dd></div>
+      <div><dt>Recorded cost</dt><dd>{{ number(metrics.cost, ' provider units', 3) }}{% if metrics.cost_count %} <small>({{ metrics.cost_count }} calls)</small>{% endif %}</dd></div>
+    </dl>
+  </section>
+</div>
+<section class="panel">
+  <div class="panel-head"><div><h2>Recent campaign activity</h2><p>Latest attempts by creation time</p></div><a href="/calls">Call history →</a></div>
+  {% if calls %}
+  <div class="table-wrap"><table><thead><tr><th scope="col">Call</th><th scope="col">Campaign</th><th scope="col">Mode</th><th scope="col">Attempt state</th><th scope="col">Created</th></tr></thead><tbody>
+  {% for row in calls[:6] %}<tr><td><a href="/calls/{{ row.id }}">#{{ row.id }}</a></td><td>{{ row.campaign }}</td><td class="muted">{{ row.mode }}</td><td>{{ state(row.state) }}</td><td>{{ row.timestamp }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}{{ empty('No recent activity', 'Queued attempts will appear here after a campaign is seeded.') }}{% endif %}
+</section>
+{% endblock %}

@@ -3,8 +3,9 @@ from sqlalchemy.engine import Engine
 
 from app.core.database import write_transaction
 from app.models import CallAnalysis, CallAttempt, Campaign
+from app.providers.retell_telemetry import record_telemetry
 from app.repositories import has_outbound_consent, is_suppressed, record_outbound_consent
-from campaigns.mortgage_refinancing.extraction import summarize_analysis
+from campaigns.mortgage_refinancing.extraction import callback_time_hint, summarize_analysis
 from campaigns.mortgage_refinancing.routing import decide_route
 
 
@@ -21,6 +22,7 @@ def process_retell_event(engine: Engine, event: str, call: dict, *, at: int) -> 
             return
         if campaign.agent_reference != call.get("agent_id"):
             return
+        record_telemetry(attempt, event, call, at)
         if event == "call_started":
             if attempt.state in ("submitting", "ambiguous"):
                 attempt.state = "accepted"
@@ -55,6 +57,7 @@ def process_retell_event(engine: Engine, event: str, call: dict, *, at: int) -> 
             if opt_out and analysis.report["extraction"].get("opt_out_requested") is not True:
                 analysis.route = "suppressed"
                 analysis.report = summary
+                analysis.callback_time_hint = None
             return
 
         if opt_out or suppressed:
@@ -67,4 +70,5 @@ def process_retell_event(engine: Engine, event: str, call: dict, *, at: int) -> 
             ))
         session.add(CallAnalysis(
             attempt_id=attempt.id, route=route, report=summary, received_at=at,
+            callback_time_hint=callback_time_hint(call.get("call_analysis")) if route == "callback_review" else None,
         ))

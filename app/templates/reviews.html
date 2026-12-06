@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components.html" import empty %}
+{% block title %}Review Queue{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Review Queue</h1><p>Callback requests, follow-up candidates, and results that need operator judgment.</p></div>
+<div class="review-grid">
+{% for key, heading, note in [
+ ('callbacks', 'Callback candidates', 'A callback was requested and outbound consent is currently valid.'),
+ ('leads', 'Human follow-up', 'Active mortgage, refinancing interest, and explicit follow-up permission were extracted.'),
+ ('incomplete', 'Ambiguous or incomplete', 'An ambiguous attempt or partial extraction needs review.'),
+ ('conflicts', 'Consent conflicts', 'Current consent or extracted signals conflict with a proposed follow-up.')] %}
+<section class="panel">
+<div class="panel-head"><div><h2>{{ heading }}</h2><p>{{ note }}</p></div><span class="tag">{{ reviews.get(key, [])|length }}</span></div>
+{% for row in reviews.get(key, []) %}
+<div class="review-item"><div><a href="/calls/{{ row.id }}">Call #{{ row.id }}</a> <span class="muted">· {{ row.contact }}</span><small>{{ row.campaign }} · {{ row.mode }}</small></div>
+{% if key == 'callbacks' %}<p>Preferred time <strong>{{ row.hint or 'No displayable time' }}</strong> · unconfirmed</p>
+{% elif key == 'leads' %}<p>Conversation permission granted · active mortgage · interested · follow-up permission granted</p>
+{% elif key == 'conflicts' %}<p>Current outbound consent <strong>{{ row.consent }}</strong>. Check the extracted permissions before any outreach.</p>
+{% elif row.state == 'ambiguous' %}<p>Dispatch outcome remains unresolved.</p>
+{% else %}<p>Extraction fields · {{ row.report.get('missing_fields', [])|length }} missing · {{ row.report.get('invalid_fields', [])|length }} invalid. Review the call detail.</p>{% endif %}
+</div>
+{% else %}{{ empty('No items', 'New records appear here when they meet this review category.') }}{% endfor %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

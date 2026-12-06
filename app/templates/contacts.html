@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "components.html" import empty, state %}
+{% block title %}Contacts{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Contacts</h1><p>Review masked contact identities and current outbound consent.</p></div>
+<form class="filters" method="get" action="/contacts">
+  <label>Contact ID<input name="q" value="{{ query }}" maxlength="10" placeholder="C-0001" autocomplete="off"></label>
+  <label>Status<select name="status"><option value="">All contacts</option>
+  {% for value,label in [('eligible','Eligible'),('ineligible','Ineligible'),('opted-out','Opted out'),('callback','Pending callback')] %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <button>Filter</button>{% if query or status or invalid_query %}<a href="/contacts">Clear</a>{% endif %}
+</form>
+{% if invalid_query %}<p class="notice" role="status">Search using the displayed contact ID.</p>{% endif %}
+<section class="panel">
+{% if contacts %}
+<div class="table-wrap"><table><thead><tr>
+<th scope="col">Contact</th><th scope="col">Eligibility</th><th scope="col">Outbound consent</th><th scope="col">Do not call</th><th scope="col">Latest outcome</th><th scope="col">Callback</th><th scope="col">Latest interaction</th>
+</tr></thead><tbody>
+{% for row in contacts %}
+<tr><td><strong>{{ row.label }}</strong><small>{{ 'Synthetic' if row.synthetic else 'Masked contact' }}</small></td><td>{{ state('eligible' if row.eligible else 'ineligible') }}</td><td>{{ row.consent }}</td>
+<td>{{ 'Yes' if row.suppressed else 'No recorded opt-out' }}</td>
+<td>{% if row.latest %}<a href="/calls/{{ row.latest.id }}">{{ (row.latest.route or row.latest.state)|label }}</a>{% else %}Not recorded{% endif %}</td><td>{{ 'Pending review' if row.callback else 'None pending' }}</td>
+<td>{{ row.interaction or 'Not recorded' }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}{{ empty('No matching contacts' if query or status or invalid_query else 'No contacts yet', 'Try a different filter or add synthetic contacts through the demo command.') }}{% endif %}
+</section>
+{% endblock %}

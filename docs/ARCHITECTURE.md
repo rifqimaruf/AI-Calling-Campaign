@@ -41,6 +41,25 @@ FastAPI verifies the Retell request signature against the unchanged body and enf
 
 The processor stores an allowlisted extraction report and omits transcripts, recordings, summaries, and free-text callback details. An opt-out records a suppression event, cancels queued attempts, and marks contact-level pending routes suppressed in the same transaction. Callback candidates require recorded outbound consent and a clear request. Mortgage lead candidates require active mortgage, refinancing interest, granted conversation consent, and explicit follow-up permission. Candidates require review because the source is provider-generated extraction. Free-text availability is never converted directly into an executable callback time.
 
+## Phase 6 operator dashboard
+
+FastAPI renders the English operator pages with Jinja2 and local CSS. The reporting service reads the same tables as the worker and webhook receiver in a SQLite read transaction. Dashboard contact IDs use internal aliases and contact queries select IDs and synthetic flags without reading phone numbers. The reporting service uses the shared consent rules and checks current opt-out before showing actionable review candidates. Only a recognized clock time can be displayed from callback preferences, and it remains unconfirmed.
+
+| Metric | Definition |
+| --- | --- |
+| Active campaigns | Unpaused campaigns. A campaign can be active outside its calling window. |
+| Daily quota | Distinct dispatched contacts per campaign on its current local date, summed across campaigns, divided by the sum of their configured contact limits, including paused campaigns. The separate cross-campaign count deduplicates contact IDs. |
+| Daily attempts and activity chart | Attempts with a saved dispatch date. A retry increments attempts and occupies the same contact slot when it is dispatched in the same campaign day. Chart offsets are relative to each campaign’s current local day. |
+| Total attempts | All-time attempts with a recorded dispatch day, or a provider call ID or provider status on live records. Queued work with no evidence of dispatch contributes only to the queue distribution. |
+| Connected and completed | Provider records with an authenticated call-start observation and provider records in the finished state, respectively. Mock completions are counted separately. |
+| Qualified leads and reviews | Distinct contacts in the actionable lead-review category. Callback and follow-up review totals count items. Contacts suppressed after extraction are excluded from both categories. |
+| Opt-out outcomes | Call analyses with an explicit opt-out. Contact-level do-not-call uses the consent ledger. |
+| Conversation success rate | True provider call-success flags divided by finished provider calls with a recorded true or false flag. Sales conversions are outside this measure. |
+| Average duration and latency | Arithmetic means across finished provider calls with the corresponding measurement. Each latency observation is the per-call mean of Retell end-to-end samples. Missing values are excluded and zeros are included. |
+| Recorded cost | Sum of recorded provider combined cost in provider units. The total covers received telemetry and may exclude later transfer charges. |
+
+Telemetry is nullable and stores only allowlisted values for matched signed events. Phase 5 records have no retroactive telemetry or callback-time hints unless a later matching event supplies telemetry. Full historical scans and horizontally scrollable tables target the local MVP. Dashboard routes provide read-only visibility. [Retell Get Call](https://docs.retellai.com/api-references/get-call) · [Retell event types and transfer billing](https://docs.retellai.com/features/webhook-overview)
+
 ## Proposed MVP
 
 ```mermaid
