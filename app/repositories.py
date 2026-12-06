@@ -55,3 +55,12 @@ def has_outbound_consent(session: Session, contact_id: int, *, at: int) -> bool:
         and decision.decision == "granted"
         and (decision.expires_at is None or at < decision.expires_at)
     )
+
+
+def is_suppressed(session: Session, contact_id: int, *, at: int) -> bool:
+    opt_out = select(ConsentEvent.id).where(
+        ConsentEvent.contact_id == contact_id,
+        ConsentEvent.recorded_at <= at,
+        ConsentEvent.decision == "opt_out",
+    )
+    return bool(session.scalar(opt_out.exists().select()))

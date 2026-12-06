@@ -24,3 +24,7 @@ The local suite passed 16 tests on Python 3.12.11. The four persistence tests us
 The local suite passed 19 tests. Three worker tests cover quota accounting and retry bounds, pause and calling windows, consent changes after enqueue, and concurrent execution with an ambiguous result.
 
 A fresh SQLite database was migrated to head and seeded with five synthetic contacts. The CLI enqueued five attempts and the local mock finished all five. The next CLI process enqueued zero attempts and reported idle. Alembic found no schema changes to generate. No browser voice sessions or telephone calls were initiated.
+
+## Phase 5 execution
+
+The local suite passed 22 tests, including signed synthetic webhook requests, invalid signatures and replay age, duplicated and out-of-order events, opt-out supersession, and callback review routing. The receiver was exercised in process. Live Retell delivery and human follow-up remain unverified.

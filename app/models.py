@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -86,3 +86,12 @@ class CallAttempt(Base):
     created_at: Mapped[int]
     available_at: Mapped[int | None]
     dispatch_day: Mapped[str | None] = mapped_column(String(10))
+
+
+class CallAnalysis(Base):
+    __tablename__ = "call_analyses"
+
+    attempt_id: Mapped[int] = mapped_column(ForeignKey("call_attempts.id"), primary_key=True)
+    route: Mapped[str] = mapped_column(String(20))
+    report: Mapped[dict] = mapped_column(JSON)
+    received_at: Mapped[int]

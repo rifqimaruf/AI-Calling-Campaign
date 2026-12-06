@@ -1,9 +1,11 @@
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 from dotenv import dotenv_values
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine, URL
+from sqlalchemy.orm import Session
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,3 +30,12 @@ def make_engine(url: str | URL | None = None, *, echo: bool = False) -> Engine:
                 cursor.close()
 
     return engine
+
+
+@contextmanager
+def write_transaction(engine: Engine):
+    if engine.dialect.name != "sqlite":
+        raise ValueError("This transaction requires SQLite.")
+    with Session(engine) as session, session.begin():
+        session.execute(text("BEGIN IMMEDIATE"))
+        yield session

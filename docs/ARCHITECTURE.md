@@ -35,6 +35,12 @@ Every simulated dispatch records its campaign-local date. A retry for the same c
 
 The default mock finishes deterministically and does not supply conversation analysis. Tests inject transient and ambiguous outcomes. A finished mock attempt measures queue execution. It provides no evidence of conversation success or a connected telephone call.
 
+## Phase 5 post-call processing
+
+FastAPI verifies the Retell request signature against the unchanged body and enforces a five-minute timestamp window. The webhook associates events by the existing Retell call ID and configured agent ID. It acknowledges unrelated events without saving their data. Started events cannot reopen terminal calls. Post-call analysis and its review route use a unique record per attempt, with repeated events processed inside a SQLite write transaction. A later explicit opt-out can override an earlier result.
+
+The processor stores an allowlisted extraction report and omits transcripts, recordings, summaries, and free-text callback details. An opt-out records a suppression event, cancels queued attempts, and marks contact-level pending routes suppressed in the same transaction. Callback candidates require recorded outbound consent and a clear request. Mortgage lead candidates require active mortgage, refinancing interest, granted conversation consent, and explicit follow-up permission. Candidates require review because the source is provider-generated extraction. Free-text availability is never converted directly into an executable callback time.
+
 ## Proposed MVP
 
 ```mermaid

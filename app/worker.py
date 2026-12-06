@@ -1,24 +1,14 @@
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from time import time
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import distinct, exists, func, or_, select, text
+from sqlalchemy import distinct, exists, func, select
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session
 
+from app.core.database import write_transaction
 from app.models import CallAttempt, Campaign, Contact
 from app.providers.mock import MockOutcome, MockVoiceProvider
 from app.repositories import has_outbound_consent
-
-
-@contextmanager
-def write_transaction(engine: Engine):
-    if engine.dialect.name != "sqlite":
-        raise ValueError("The mock worker requires SQLite.")
-    with Session(engine) as session, session.begin():
-        session.execute(text("BEGIN IMMEDIATE"))
-        yield session
 
 
 def enqueue_contacts(engine: Engine, campaign_id: int, *, at: int | None = None) -> int:

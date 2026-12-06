@@ -46,6 +46,19 @@ The first CLI command prints a filtered report. The second also writes a private
 
 Keep `CALL_PROVIDER=mock` and `LIVE_CALLS_ENABLED=false`. These settings reserve safe defaults for future campaign execution. The CLI explicitly uses Retell for its read-only diagnostic and accepts no dispatch instructions.
 
+## Retell event receiver
+
+Apply migrations and set `RETELL_WEBHOOK_API_KEY` to the Retell API key marked for webhook verification. Start the local receiver with:
+
+```powershell
+uv run --locked alembic upgrade head
+uv run --locked uvicorn app.main:app --host 127.0.0.1
+```
+
+The endpoint is `POST /webhooks/retell`. It verifies Retell's signature against the raw request body. Events affect only existing Retell call attempts whose provider call ID and campaign agent match. The test suite supplies synthetic signed events and pre-linked attempts. Registering or exposing the receiver and linking live attempts require separate setup. [Retell signature verification](https://docs.retellai.com/features/secure-webhook)
+
+Callback and lead results are persisted as review items. A callback requires a human-confirmed time before scheduling. A qualified lead still requires human review of the extracted follow-up permission before any outreach.
+
 ## Project layout
 
 - `app/core` loads local configuration.
