@@ -1,95 +1,75 @@
 # AI Calling Campaign Manager
 
-This project is a modular monolith for consent-based outbound calling. Mortgage refinancing is the first campaign for the 99 Group Graduate Program AI Aptitude Assessment. The project supports read-only Retell diagnostics and local simulated campaign execution with SQLite.
+A consent-aware outbound campaign prototype for the **99 Group AI Aptitude Assessment**. It addresses the task of contacting up to 100 eligible people per day to identify active mortgages and interest in refinancing.
 
-## Local setup
+Mortgage qualification needs consistent answers and a record of whom the team can contact again. The system combines an Indonesian Retell voice agent with a quota-aware worker, structured post-call analysis, and an operator dashboard. It treats refinancing interest, automated callback permission, and human follow-up permission as separate signals.
 
-Install Python 3.12 and uv. From the repository root, run:
+## Capabilities
+
+- Check consent and opt-outs, enforce campaign-local daily quotas, and reserve a dispatch slot before contacting the provider.
+- Run campaigns locally with simulated outcomes. A separate Retell outbound adapter requires explicit authorization and an allowlisted destination.
+- Verify signed events, reconcile uncertain sends without automatic resend, and route callback and follow-up candidates for review.
+- Inspect attempts, quota usage, and masked contacts in a read-only dashboard.
+
+```mermaid
+flowchart LR
+    C["Campaign and consent ledger"] --> W["Worker and SQLite reservations"]
+    W --> P["Mock or opt-in Retell adapter"]
+    P --> A["Validated post-call analysis"]
+    H["Signed Retell webhooks"] --> A
+    A --> D["Reporting and review dashboard"]
+```
+
+## Application preview
+
+![Dashboard overview seeded with synthetic contacts and mock activity](docs/images/dashboard-simulation.png)
+
+The screenshot uses the small synthetic dashboard seed. The outbound benchmark is a separate run.
+
+## Latest validation
+
+| Check | Result |
+| --- | --- |
+| Isolated regression | **56 tests passed** without Retell credentials. All six seeded dashboard routes returned HTTP 200. |
+| Daily capacity | **100 of 150 eligible synthetic contacts** dispatched and completed; 50 deferred. |
+| Concurrency | **5 overlapping mock HTTP requests** and **5 simulated ongoing calls**, measured separately. The slot cap blocked 20 extra ticks. |
+| Safety | Zero duplicate requests, missing-consent dispatches, opt-out dispatches, or real calls. The ambiguous-timeout test issued one create request across restart and reconciliation. |
+| Retell read-only | Agent version 1 and one associated ended browser call retrieved. All nine extraction fields passed local schema validation. |
+
+[Detailed test results](docs/TEST_RESULTS.md) · [Latest benchmark JSON](output/validation/final_release_benchmark.json)
+
+## Quick start
+
+Run from the repository root with Python 3.12 and uv. Choose a new SQLite filename if the example database already exists.
 
 ```powershell
 uv sync --locked
-uv run --locked pytest -q
-```
-
-Tests use synthetic data, temporary SQLite databases, and HTTPX mock responses. They require no Retell account, credentials, or network calls.
-
-## Local database
-
-Run `uv run --locked alembic upgrade head` from the project root. By default this creates the ignored `campaigns.sqlite3` file. Set `DATABASE_URL` to use a separate database. Keep local databases private because they can contain phone numbers and consent history.
-
-Run `uv run --locked alembic check` after applying migrations to check for supported schema differences between SQLAlchemy models and the database.
-
-## Operator dashboard
-
-Start the local dashboard after applying migrations:
-
-```powershell
-uv sync --locked
-uv run --locked alembic upgrade head
-uv run --locked uvicorn app.main:app --host 127.0.0.1 --no-access-log
-```
-
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The read-only pages are Overview (`/`), Campaigns (`/campaigns`), Contacts (`/contacts`), Call History (`/calls`), Call Detail (`/calls/{id}`), and Review Queue (`/reviews`). Keep the dashboard on loopback. It has no operator authentication.
-
-For the demo, use an empty database and run these commands before starting the server from the same shell:
-
-```powershell
 $env:DATABASE_URL = 'sqlite:///dashboard-demo.sqlite3'
 uv run --locked alembic upgrade head
 uv run --locked python -m scripts.seed_dashboard
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --no-access-log
 ```
 
-The seed creates two campaigns, ten synthetic contacts, seven completed mock attempts and two queued attempts. It includes synthetic review cases. Mock records have no provider connection, duration, latency, or cost telemetry. [Reporting definitions](docs/ARCHITECTURE.md#phase-6-operator-dashboard)
+Open [the local dashboard](http://127.0.0.1:8000/). This demo runs without Retell credentials or telephone calls.
 
-## Mock campaign
+## Supporting documentation
 
-Use a fresh local SQLite database for the demo. After migration, seed five synthetic contacts and process their queued work:
+| Document | What it covers |
+| --- | --- |
+| [System Architecture](docs/ARCHITECTURE.md) | Components, data relationships, transaction boundaries, and privacy controls. |
+| [End-to-End Workflow](docs/WORKFLOW.md) | Enrollment through dispatch, reconciliation, post-call analysis, and review. |
+| [AI Usage and Implementation Decisions](docs/AI_USAGE.md) | Retell models, prompt design, Codex assistance, and human review. |
+| [Voice Agent and Extraction Prompts](docs/AGENT_PROMPTS.md) | Exact retrieved prompt text, evaluation criteria, and selectors. |
+| [Engineering Review and Acceptance Criteria](docs/ENGINEERING_REVIEW.md) | Requirement coverage, implementation references, trade-offs, and risks. |
+| [Testing and Validation Results](docs/TEST_RESULTS.md) | Latest results, historical evidence, and reproducibility checks. |
+| [Experimentation and Development Log](docs/EXPERIMENT_LOG.md) | Browser experiments and engineering changes supported by evidence. |
+| [Known Limitations and Future Improvements](docs/LIMITATIONS.md) | Deployment gaps and prioritized follow-up work. |
+| [Setup and Reproduction Guide](docs/SETUP_GUIDE.md) | Installation, database setup, benchmarks, and optional read-only Retell verification. |
 
-```powershell
-$env:DATABASE_URL = 'sqlite:///campaign-demo.sqlite3'
-uv run --locked alembic upgrade head
-uv run --locked python -m scripts.run_mock_campaign --seed-demo
-uv run --locked python -m scripts.run_mock_campaign --campaign-id 1
-```
+[Assessment submission draft](docs/ASSESSMENT_SUBMISSION.md)
 
-Create the demo once per database. Later invocations use the campaign ID printed by the CLI. `--steps` controls the maximum number of worker ticks per invocation. The demo uses an all-day window for reproducibility. The default campaign window is 09:00–17:00 in the campaign timezone.
+[Hosted demo setup](docs/DEPLOY_DEMO.md) covers GitHub Pages and the synthetic-only Cloud Run dashboard.
 
-The enrollment command selects synthetic contacts in the local database with recorded outbound consent and no prior attempt for the selected mock campaign. Use an isolated database for each demo dataset. The CLI runs simulations only.
+## Current limitations
 
-For an authenticated read, create a local `.env` from `.env.example` and set `RETELL_API_KEY`, `RETELL_AGENT_ID`, and `RETELL_TEST_CALL_ID`. Use an ended call from the configured agent. Process environment variables override the file.
-
-```powershell
-Copy-Item .env.example .env
-uv run --locked python -m scripts.check_retell_connection
-uv run --locked python -m scripts.check_retell_connection --export-agent
-```
-
-The first CLI command prints a filtered report. The second also writes a private, unmodified snapshot of the current agent and its referenced Retell LLM configuration. It uses `private/retell-agent.json` and refuses to overwrite a previous snapshot. The current configuration may differ from the version used for the historical call. Review the raw export for secrets, identifiers and private text before sharing any excerpts. Call data is excluded from the export.
-
-Keep `CALL_PROVIDER=mock` and `LIVE_CALLS_ENABLED=false`. These settings reserve safe defaults for future campaign execution. The CLI explicitly uses Retell for its read-only diagnostic and accepts no dispatch instructions.
-
-## Retell event receiver
-
-Apply migrations and set `RETELL_WEBHOOK_API_KEY` to the Retell API key marked for webhook verification. Start the local receiver with:
-
-```powershell
-uv run --locked alembic upgrade head
-uv run --locked uvicorn app.main:app --host 127.0.0.1
-```
-
-The endpoint is `POST /webhooks/retell`. It verifies Retell's signature against the raw request body. Events affect only existing Retell call attempts whose provider call ID and campaign agent match. The test suite supplies synthetic signed events and pre-linked attempts. Registering or exposing the receiver and linking live attempts require separate setup. [Retell signature verification](https://docs.retellai.com/features/secure-webhook)
-
-Callback and lead results are persisted as review items. A callback requires a human-confirmed time before scheduling. A qualified lead still requires human review of the extracted follow-up permission before any outreach.
-
-## Project layout
-
-- `app/core` loads local configuration.
-- `app/providers` defines the historical call interface and Retell adapter.
-- `app/models.py` and `app/repositories.py` define persistence and outbound consent lookup.
-- `migrations` versions the database schema.
-- `campaigns/mortgage_refinancing` validates the campaign's extraction contract.
-- `scripts` contains the Retell connectivity CLI.
-- `tests` exercises configuration and provider reads with synthetic records.
-- `docs` contains the architecture, experiment log, and roadmap.
-
-[Architecture](docs/ARCHITECTURE.md) · [Experiment log](docs/EXPERIMENT_LOG.md) · [Roadmap](docs/ROADMAP.md)
+Real phone connectivity, production webhook delivery, and five simultaneous real calls remain unverified. The benchmark measures simulated execution, and the checked browser call establishes schema conformance for one record. Semantic extraction accuracy still needs a broader labeled evaluation. [Known limitations](docs/LIMITATIONS.md)

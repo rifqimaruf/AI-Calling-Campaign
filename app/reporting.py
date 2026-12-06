@@ -75,7 +75,10 @@ def load_report(session: Session, *, at: int) -> dict:
             "mode": "Simulation" if attempt.provider == "mock" else "Live record",
             "simulated": attempt.provider == "mock", "state": attempt.state,
             "provider": attempt.provider, "provider_status": attempt.provider_status,
-            "dispatched": attempt.dispatch_day is not None or (
+            "dispatched": (
+                attempt.dispatch_day is not None
+                and (attempt.dispatch_id is None or attempt.send_started_at is not None)
+            ) or (
                 attempt.provider != "mock" and (
                     attempt.provider_status is not None or attempt.provider_call_id is not None
                 )
@@ -123,7 +126,7 @@ def load_report(session: Session, *, at: int) -> dict:
             for index in range(7):
                 trend[index] += days[(today - timedelta(days=6 - index)).isoformat()]
         today_rows = [row for row in rows if today is not None and row["day"] == today.isoformat()]
-        unique_today.update(row["contact_id"] for row in today_rows)
+        unique_today.update(row["contact_id"] for row in today_rows if row["dispatched"])
         outcomes = Counter(row["state"] for row in rows)
         campaign_rows.append({
             "campaign": campaign, "day": today, "status": "Paused" if campaign.paused else "Active",

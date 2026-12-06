@@ -19,7 +19,7 @@
 <section class="panel"><div class="panel-head"><h2>Structured extraction</h2></div>
 {% if call.report %}
 <dl class="quality">
-{% for field,value in call.report.get('extraction', {}).items() %}<div><dt>{{ field|label }}</dt><dd>{% if value is boolean %}{{ truth(value) }}{% elif field == 'mortgage_duration_months' and value == -1 %}Unknown{% elif value is string %}{{ value|label }}{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
+{% for field,value in call.report.get('extraction', {}).items() %}<div><dt>{{ field|label }}</dt><dd>{% if value is boolean %}{{ truth(value) }}{% elif field == 'mortgage_duration_months' and value in (none, -1) %}Unknown{% elif value is string %}{{ value|label }}{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
 {% for field in call.report.get('missing_fields', []) %}<div><dt>{{ field|label }}</dt><dd class="muted">Missing</dd></div>{% endfor %}
 {% for field in call.report.get('invalid_fields', []) %}<div><dt>{{ field|label }}</dt><dd class="muted">Invalid</dd></div>{% endfor %}
 </dl>

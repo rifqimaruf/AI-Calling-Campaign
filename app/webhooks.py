@@ -1,74 +1,87 @@
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 from app.core.database import write_transaction
-from app.models import CallAnalysis, CallAttempt, Campaign
+from app.models import CallAttempt, Campaign, Contact
+from app.post_call import record_mortgage_analysis
+from app.providers.retell_outbound import IDENTIFIER, matches_outbound_call
 from app.providers.retell_telemetry import record_telemetry
-from app.repositories import has_outbound_consent, is_suppressed, record_outbound_consent
-from campaigns.mortgage_refinancing.extraction import callback_time_hint, summarize_analysis
-from campaigns.mortgage_refinancing.routing import decide_route
 
 
-def process_retell_event(engine: Engine, event: str, call: dict, *, at: int) -> None:
-    with write_transaction(engine) as session:
-        attempt = session.scalar(select(CallAttempt).where(
-            CallAttempt.provider == "retell", CallAttempt.provider_call_id == call["call_id"],
-            CallAttempt.state.in_(("submitting", "ambiguous", "accepted", "finished", "failed")),
-        ))
-        if attempt is None:
-            return
-        campaign = session.get(Campaign, attempt.campaign_id)
-        if campaign.provider != "retell" or not campaign.agent_reference:
-            return
-        if campaign.agent_reference != call.get("agent_id"):
-            return
-        record_telemetry(attempt, event, call, at)
-        if event == "call_started":
-            if attempt.state in ("submitting", "ambiguous"):
-                attempt.state = "accepted"
-            return
+TERMINAL = ("ended", "error", "not_connected")
 
-        status = call.get("call_status")
+
+def bind_retell_call(session: Session, attempt: CallAttempt, call_id: str) -> bool:
+    if attempt.provider_call_id is not None:
+        return attempt.provider_call_id == call_id
+    other = session.scalar(select(CallAttempt.id).where(
+        CallAttempt.provider == "retell", CallAttempt.provider_call_id == call_id,
+    ))
+    if other is not None:
+        return False
+    attempt.provider_call_id = call_id
+    return True
+
+
+def apply_retell_update(session: Session, attempt: CallAttempt, event: str, call: dict, *, at: int) -> None:
+    status = call.get("call_status")
+    previous = attempt.provider_status
+    conflicting_terminal = previous in TERMINAL and status in TERMINAL and previous != status
+    if not conflicting_terminal and not (event == "call_started" and previous == "not_connected"):
+        telemetry_event = "call_started" if event == "reconciled" and status == "ongoing" else event
+        record_telemetry(attempt, telemetry_event, call, at)
+    if attempt.state not in ("finished", "failed"):
         if status == "ended":
             attempt.state = "finished"
-        elif status in ("error", "not_connected") and attempt.state != "finished":
+        elif status in ("error", "not_connected"):
             attempt.state = "failed"
-        if event != "call_analyzed" or campaign.campaign_type != "mortgage_refinancing":
-            return
+        elif event in ("call_started", "create_response", "reconciled") and status in ("registered", "ongoing"):
+            attempt.state = "accepted"
+    if event not in ("call_analyzed", "reconciled") or not isinstance(call.get("call_analysis"), dict):
+        return
+    if session.get(Campaign, attempt.campaign_id).campaign_type == "mortgage_refinancing":
+        record_mortgage_analysis(
+            session, attempt, call.get("call_analysis"),
+            completed=attempt.state == "finished" and status == "ended", source="retell_analysis", at=at,
+        )
 
-        summary = summarize_analysis(call.get("call_analysis"))
-        fields = summary["extraction"]
-        analysis = session.get(CallAnalysis, attempt.id)
-        opt_out = fields.get("opt_out_requested") is True
-        suppressed = is_suppressed(session, attempt.contact_id, at=at)
-        if opt_out and not suppressed:
-            record_outbound_consent(
-                session, attempt.contact_id, "opt_out", source="retell_analysis", recorded_at=at,
-            )
-            session.execute(update(CallAttempt).where(
-                CallAttempt.contact_id == attempt.contact_id, CallAttempt.state == "queued",
-            ).values(state="cancelled"))
-            session.execute(update(CallAnalysis).where(
-                CallAnalysis.attempt_id.in_(select(CallAttempt.id).where(
-                    CallAttempt.contact_id == attempt.contact_id
-                )),
-            ).values(route="suppressed"))
-        if analysis is not None:
-            if opt_out and analysis.report["extraction"].get("opt_out_requested") is not True:
-                analysis.route = "suppressed"
-                analysis.report = summary
-                analysis.callback_time_hint = None
-            return
 
-        if opt_out or suppressed:
-            route = "suppressed"
-        elif status != "ended":
-            route = "review"
-        else:
-            route = decide_route(fields, outbound_consent=has_outbound_consent(
-                session, attempt.contact_id, at=at
-            ))
-        session.add(CallAnalysis(
-            attempt_id=attempt.id, route=route, report=summary, received_at=at,
-            callback_time_hint=callback_time_hint(call.get("call_analysis")) if route == "callback_review" else None,
+def process_retell_event(engine: Engine, event: str, call: dict, *, at: int) -> bool:
+    call_id = call.get("call_id")
+    if not isinstance(call_id, str) or not IDENTIFIER.fullmatch(call_id):
+        return False
+    with write_transaction(engine) as session:
+        attempt = session.scalar(select(CallAttempt).where(
+            CallAttempt.provider == "retell", CallAttempt.provider_call_id == call_id,
+            CallAttempt.state.in_(("submitting", "ambiguous", "accepted", "finished", "failed")),
         ))
+        campaign = None
+        if attempt is None:
+            metadata = call.get("metadata")
+            dispatch_id = metadata.get("dispatch_id") if isinstance(metadata, dict) else None
+            if not isinstance(dispatch_id, str):
+                return False
+            attempt = session.scalar(select(CallAttempt).where(
+                CallAttempt.provider == "retell", CallAttempt.dispatch_id == dispatch_id,
+                CallAttempt.send_started_at.is_not(None),
+                CallAttempt.state.in_(("submitting", "ambiguous", "accepted")),
+            ))
+            if (
+                attempt is None or metadata.get("attempt_id") != str(attempt.id)
+                or not matches_outbound_call(call, attempt.dispatch_agent)
+                or call.get("to_number") != session.get(Contact, attempt.contact_id).phone_e164
+                or not bind_retell_call(session, attempt, call_id)
+            ):
+                return False
+        if attempt.dispatch_agent is None:
+            campaign = session.get(Campaign, attempt.campaign_id)
+            if campaign.provider != "retell":
+                return False
+        agent = attempt.dispatch_agent if campaign is None else campaign.agent_reference
+        if not agent or agent != call.get("agent_id"):
+            return False
+        if attempt.dispatch_id is not None and not matches_outbound_call(call, agent):
+            return False
+        apply_retell_update(session, attempt, event, call, at=at)
+        return True

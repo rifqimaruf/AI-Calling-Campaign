@@ -69,6 +69,8 @@ class CallAttempt(Base):
         UniqueConstraint("provider", "provider_call_id", name="uq_provider_call"),
         Index("ix_attempt_queue", "campaign_id", "state", "available_at", "id"),
         Index("ix_attempt_dispatch_day", "campaign_id", "dispatch_day", "contact_id"),
+        Index("ix_attempt_dispatch_id", "dispatch_id", unique=True),
+        Index("ix_attempt_active", "provider", "state", "contact_id"),
         CheckConstraint("attempt_number > 0", name="ck_attempt_number"),
         CheckConstraint(
             "state IN ('queued', 'submitting', 'ambiguous', 'accepted', 'finished', 'failed', 'cancelled')",
@@ -86,6 +88,10 @@ class CallAttempt(Base):
     created_at: Mapped[int]
     available_at: Mapped[int | None]
     dispatch_day: Mapped[str | None] = mapped_column(String(10))
+    dispatch_id: Mapped[str | None] = mapped_column(String(32))
+    reserved_at: Mapped[int | None]
+    send_started_at: Mapped[int | None]
+    dispatch_agent: Mapped[str | None] = mapped_column(String(120))
     provider_status: Mapped[str | None] = mapped_column(String(24))
     connected_at: Mapped[int | None]
     duration_ms: Mapped[int | None]

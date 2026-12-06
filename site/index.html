@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A consent-aware mortgage qualification campaign prototype and reproducible simulation.">
+  <title>AI Calling Campaign Manager</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="container nav">
+      <a href="." class="brand"><span class="signal" aria-hidden="true"></span>AI Calling Campaign Manager</a>
+      <nav aria-label="Project links"><a href="#validation">Validation</a><a href="$repository">Repository ↗</a></nav>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <section class="hero" aria-labelledby="heading">
+      <div class="hero-copy">
+        <p class="eyebrow">99 Group AI Aptitude Assessment</p>
+        <h1 id="heading">Consent-aware mortgage qualification</h1>
+        <p class="intro">An outbound campaign prototype that checks consent, applies daily quotas, and routes structured call outcomes for operator review.</p>
+        <div class="actions">$demo_action <a class="button secondary" href="$repository/blob/HEAD/docs/ASSESSMENT_SUBMISSION.md">Assessment write-up ↗</a></div>
+      </div>
+      <div class="metrics" id="validation">
+        <dl>
+          <div><dt>Eligible contacts dispatched</dt><dd>$dispatched <small>/ $eligible</small></dd></div>
+          <div><dt>Peak overlapping mock requests</dt><dd>$concurrent</dd></div>
+          <div><dt>Duplicate requests</dt><dd>$duplicates</dd></div>
+        </dl>
+        <p class="metric-note">Simulated campaign using mocked HTTP. Zero real telephone calls.</p>
+      </div>
+    </section>
+    <section id="preview" class="preview" aria-labelledby="preview-heading">
+      <div class="section-head"><div><h2 id="preview-heading">Operator dashboard</h2><p>Review quotas, masked contacts, call history, and follow-up outcomes.</p></div><span>Synthetic data</span></div>
+      <img src="dashboard.png" width="1440" height="1080" loading="lazy" alt="Dashboard overview showing seven mock completions and zero provider connections">
+    </section>
+    <section class="evidence" aria-labelledby="evidence-heading">
+      <h2 id="evidence-heading">Review the implementation</h2>
+      <ul>
+        <li><a href="$repository/blob/HEAD/docs/ARCHITECTURE.md">System architecture ↗</a></li>
+        <li><a href="$repository/blob/HEAD/docs/AGENT_PROMPTS.md">Voice agent prompts ↗</a></li>
+        <li><a href="$repository/blob/HEAD/docs/TEST_RESULTS.md">Validation report ↗</a></li>
+        <li><a href="benchmark.json">Benchmark JSON ↗</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

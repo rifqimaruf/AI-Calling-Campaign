@@ -13,7 +13,9 @@ def record_telemetry(attempt: CallAttempt, event: str, call: dict, at: int) -> N
     status = call.get("call_status")
     terminal = ("ended", "error", "not_connected")
     if status in ("registered", "ongoing", *terminal):
-        if attempt.provider_status not in terminal or status == "ended":
+        if attempt.provider_status not in terminal and (
+            attempt.provider_status != "ongoing" or status != "registered"
+        ):
             attempt.provider_status = status
 
     if event == "call_started":

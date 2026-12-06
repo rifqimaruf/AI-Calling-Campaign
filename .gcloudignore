@@ -1,0 +1,26 @@
+# Stage only files needed to build the synthetic dashboard image.
+*
+!.gcloudignore
+!.dockerignore
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!app/
+!app/**
+!campaigns/
+!campaigns/**
+!migrations/
+!migrations/**
+!scripts/
+!scripts/__init__.py
+!scripts/seed_dashboard.py
+!scripts/run_cloud_demo.py
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*
+**/*.sqlite*
+**/*.pem
+**/*.key

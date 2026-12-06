@@ -4,7 +4,7 @@ from app.core.database import make_engine
 from app.models import Base
 
 
-engine = make_engine()
+engine = make_engine(context.config.attributes.get("database_url"))
 try:
     if context.is_offline_mode():
         context.configure(url=engine.url, target_metadata=Base.metadata, literal_binds=True)
